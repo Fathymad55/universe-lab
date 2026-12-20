@@ -2547,6 +2547,34 @@
       ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
     });
 
+    // مرجع مقاس حقيقي: مسطرة مترية + مجسم إنسان 1.75 م
+    (function () {
+      var hx = 0.35; // متر من الحافة
+      var hp = toScreen(hx, 0, scale, ox, oy);
+      var hTop = toScreen(hx, 1.75, scale, ox, oy);
+      ctx.fillStyle = 'rgba(170,205,245,.38)';
+      ctx.beginPath();
+      ctx.arc(hp[0], hTop[1] + 0.22 * scale, 0.11 * scale, 0, Math.PI * 2); // الرأس
+      ctx.fill();
+      ctx.fillRect(hp[0] - 0.20 * scale, hTop[1] + 0.34 * scale, 0.40 * scale, 0.62 * scale); // الجذع
+      ctx.fillRect(hp[0] - 0.13 * scale, hTop[1] + 0.96 * scale, 0.11 * scale, 0.78 * scale); // رجل
+      ctx.fillRect(hp[0] + 0.02 * scale, hTop[1] + 0.96 * scale, 0.11 * scale, 0.78 * scale);
+      ctx.fillStyle = 'rgba(160,190,230,.55)';
+      ctx.font = '10px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText('1.75 م', hp[0], hTop[1] - 6);
+    })();
+    // مسطرة مترية على الأرض
+    for (var m = 0; m <= world.W; m++) {
+      var rp = toScreen(m, 0, scale, ox, oy);
+      ctx.strokeStyle = m % 5 === 0 ? 'rgba(200,225,255,.55)' : 'rgba(200,225,255,.25)';
+      ctx.lineWidth = m % 5 === 0 ? 2 : 1;
+      ctx.beginPath(); ctx.moveTo(rp[0], rp[1]); ctx.lineTo(rp[0], rp[1] + (m % 5 === 0 ? 9 : 5)); ctx.stroke();
+      if (m % 5 === 0) {
+        ctx.fillStyle = 'rgba(200,225,255,.6)'; ctx.font = '10px system-ui'; ctx.textAlign = 'center';
+        ctx.fillText(m + ' م', rp[0], rp[1] + 21);
+      }
+    }
+
     // الأجسام
     world.bodies.forEach(function (b) {
       var p = toScreen(b.x, b.y, scale, ox, oy);
@@ -2702,7 +2730,7 @@
     world.bodies.forEach(function (b) {
       var v = Math.hypot(b.vx, b.vy);
       var ke = 0.5 * b.mass * v * v;
-      html += '<tr><td>' + b.mat.ar + '</td><td class="mono">' + fmt(b.mass, 2) + ' كجم</td><td class="mono">' +
+      html += '<tr><td>' + b.mat.ar + '<div class="src">قطر ' + fmt(b.r * 200, 1) + ' سم</div></td><td class="mono">' + fmt(b.mass, 2) + ' كجم</td><td class="mono">' +
         fmt(v, 2) + '</td><td class="mono">' + fmt(b.y - b.r, 2) + ' م</td><td class="mono">' + fmt(ke, 0) + ' J</td></tr>';
     });
     tb.innerHTML = html || '<tr><td colspan="5" class="note">مفيش أجسام — أضف جسم أو اختار تجربة جاهزة.</td></tr>';
