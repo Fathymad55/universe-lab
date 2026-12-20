@@ -2491,25 +2491,44 @@
 
   function draw() {
     var w = canvas.clientWidth, h = canvas.clientHeight;
-    var scale = Math.min(w / world.W, h / world.H);
-    var ox = (w - world.W * scale) / 2;
-    var oy = h - (h - world.H * scale) / 2;
+    // كاميرا تلقائية: تظبط على الأجسام الموجودة وتشمل مرجع المقاس
+    var viewW = world.W, viewH = world.H, cx = world.W / 2, cy = world.H / 2;
+    var bs = world.bodies.filter(function (b) { return isFinite(b.x) && isFinite(b.y); });
+    if (bs.length) {
+      var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      bs.forEach(function (b) {
+        minX = Math.min(minX, b.x - b.r); maxX = Math.max(maxX, b.x + b.r);
+        minY = Math.min(minY, b.y - b.r); maxY = Math.max(maxY, b.y + b.r);
+      });
+      var bw = Math.max(maxX - minX, 0.02), bh = Math.max(maxY - minY, 0.02);
+      var pad = Math.max(0.12, Math.max(bw, bh) * 0.55);
+      viewW = bw + pad * 2; viewH = bh + pad * 2;
+      cx = (minX + maxX) / 2; cy = (minY + maxY) / 2;
+    }
+    var scale = Math.min(w / viewW, h / viewH);
+    scale = Math.min(scale, 900);
+    var ox = w / 2 - cx * scale;
+    var oy = h / 2 + cy * scale;
     ctx.clearRect(0, 0, w, h);
     // خلفية متدرجة
     var grd = ctx.createLinearGradient(0, 0, 0, h);
-    if (world.env.g > 0) { grd.addColorStop(0, '#08101f'); grd.addColorStop(1, '#0d1a2c'); }
-    else { grd.addColorStop(0, '#02040a'); grd.addColorStop(1, '#060b16'); }
+    if (world.env.g > 0) { grd.addColorStop(0, '#1b2b46'); grd.addColorStop(0.55, '#16243a'); grd.addColorStop(1, '#243a56'); }
+    else { grd.addColorStop(0, '#101c30'); grd.addColorStop(1, '#1a2740'); }
     ctx.fillStyle = grd; ctx.fillRect(0, 0, w, h);
 
     // شبكة مترية
-    ctx.strokeStyle = 'rgba(90,130,180,.14)'; ctx.lineWidth = 1;
-    for (var x = 0; x <= world.W; x++) {
-      var p1 = toScreen(x, 0, scale, ox, oy);
-      ctx.beginPath(); ctx.moveTo(p1[0], oy); ctx.lineTo(p1[0], oy - world.H * scale); ctx.stroke();
+    var CAND = [1e-4, 2e-4, 5e-4, 1e-3, 2e-3, 5e-3, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20];
+    var step = CAND[CAND.length - 1];
+    for (var ci = 0; ci < CAND.length; ci++) { if (CAND[ci] * scale >= 45) { step = CAND[ci]; break; } }
+    ctx.strokeStyle = 'rgba(150,190,235,.13)'; ctx.lineWidth = 1;
+    var gx0 = Math.floor((0 - ox) / scale / step) * step, gx1 = (w - ox) / scale;
+    for (var gx = gx0; gx <= gx1; gx += step) {
+      var p1 = toScreen(gx, 0, scale, ox, oy);
+      ctx.beginPath(); ctx.moveTo(p1[0], 0); ctx.lineTo(p1[0], h); ctx.stroke();
     }
-    for (var y = 0; y <= world.H; y++) {
-      var p2 = toScreen(0, y, scale, ox, oy);
-      ctx.beginPath(); ctx.moveTo(ox, p2[1]); ctx.lineTo(ox + world.W * scale, p2[1]); ctx.stroke();
+    for (var gy = 0; gy <= oy / scale; gy += step) {
+      var p2 = toScreen(0, gy, scale, ox, oy);
+      ctx.beginPath(); ctx.moveTo(0, p2[1]); ctx.lineTo(w, p2[1]); ctx.stroke();
     }
 
     // ماء
@@ -2548,8 +2567,8 @@
     });
 
     // مرجع مقاس حقيقي: مسطرة مترية + مجسم إنسان 1.75 م
-    (function () {
-      var hx = 0.35; // متر من الحافة
+    if (scale * 1.9 < h * 0.95) (function () {
+      var hx = (0 - ox) / scale + 0.35;
       var hp = toScreen(hx, 0, scale, ox, oy);
       var hTop = toScreen(hx, 1.75, scale, ox, oy);
       ctx.fillStyle = 'rgba(170,205,245,.38)';
@@ -2563,22 +2582,24 @@
       ctx.font = '10px system-ui'; ctx.textAlign = 'center';
       ctx.fillText('1.75 م', hp[0], hTop[1] - 6);
     })();
-    // مسطرة مترية على الأرض
-    for (var m = 0; m <= world.W; m++) {
-      var rp = toScreen(m, 0, scale, ox, oy);
-      ctx.strokeStyle = m % 5 === 0 ? 'rgba(200,225,255,.55)' : 'rgba(200,225,255,.25)';
-      ctx.lineWidth = m % 5 === 0 ? 2 : 1;
-      ctx.beginPath(); ctx.moveTo(rp[0], rp[1]); ctx.lineTo(rp[0], rp[1] + (m % 5 === 0 ? 9 : 5)); ctx.stroke();
-      if (m % 5 === 0) {
-        ctx.fillStyle = 'rgba(200,225,255,.6)'; ctx.font = '10px system-ui'; ctx.textAlign = 'center';
-        ctx.fillText(m + ' م', rp[0], rp[1] + 21);
-      }
+    var unit = scale > 600 ? { s: 0.001, label: 'مم', mul: 1000 } : scale > 40 ? { s: 0.01, label: 'سم', mul: 100 } : { s: 1, label: 'م', mul: 1 };
+    var tickStep = unit.s;
+    while (tickStep * scale < 70) tickStep *= 2;
+    var rp0 = toScreen(0, 0, scale, ox, oy);
+    ctx.strokeStyle = 'rgba(210,232,255,.6)'; ctx.lineWidth = 1.5;
+    if (rp0[1] > 0 && rp0[1] < h) { ctx.beginPath(); ctx.moveTo(0, rp0[1]); ctx.lineTo(w, rp0[1]); ctx.stroke(); }
+    var first = Math.ceil((-ox) / scale / tickStep) * tickStep;
+    if (rp0[1] > 0 && rp0[1] < h) for (var mm = first; mm <= (w - ox) / scale; mm += tickStep) {
+      var rp = toScreen(mm, 0, scale, ox, oy);
+      ctx.beginPath(); ctx.moveTo(rp[0], rp[1]); ctx.lineTo(rp[0], rp[1] + 8); ctx.stroke();
+      ctx.fillStyle = 'rgba(210,232,255,.75)'; ctx.font = '10px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(Math.round(mm * unit.mul) + ' ' + unit.label, rp[0], rp[1] + 20);
     }
 
     // الأجسام
     world.bodies.forEach(function (b) {
       var p = toScreen(b.x, b.y, scale, ox, oy);
-      var R = b.r * scale;
+      var R = Math.max(b.r * scale, 3.5);
       // أثر الحركة
       if (b.trail.length > 1) {
         ctx.beginPath();
