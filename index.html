@@ -102,6 +102,14 @@
   .big{font-size:22px;font-weight:800;color:#fff}
   .mono{font-variant-numeric:tabular-nums}
 </style>
+<style id="cs-css">
+.cs-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cs-chip{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);
+ color:#dbe6f7;border-radius:999px;padding:5px 9px;font-size:11px;font-family:inherit;cursor:pointer}
+.cs-chip.on{border-color:#2dd4bf;color:#8ff0e0;background:rgba(45,212,191,.12)}
+.cs-chip i{width:8px;height:8px;border-radius:50%;display:block}
+.cs-chip em{font-style:normal;color:#93a4b8;font-size:10px}
+</style>
 </head>
 <body>
 <header>
@@ -115,6 +123,7 @@
   <nav class="tabs" id="tabs">
     <button class="tab-btn active" data-tab="lab">🔬 المعمل الفيزيائي</button>
     <button class="tab-btn" data-tab="chem">🧪 مختبر التفاعلات</button>
+    <button class="tab-btn" data-tab="cosmos">🌌 المقياس الكوني</button>
     <button class="tab-btn" data-tab="press">🔩 مكبس هيدروليكي</button>
     <button class="tab-btn" data-tab="crash">🚗 تصادم مركبات</button>
     <button class="tab-btn" data-tab="view3d">🧊 عرض 3D</button>
@@ -234,6 +243,32 @@
 
 
 
+
+
+  <!-- ============ المقياس الكوني ============ -->
+  <section class="tab" id="tab-cosmos">
+    <div class="panel">
+      <h2>مسطرة الكون</h2>
+      <canvas id="cs-ladder" style="width:100%;height:240px;border-radius:12px;background:#070c16;display:block"></canvas>
+      <label class="f" style="margin-top:10px">قرّب على أي حجم<div id="cs-zoom-label" class="note" style="margin:4px 0 6px">—</div>
+        <input type="range" id="cs-zoom" min="0" max="27" step="0.1" value="1" style="width:100%">
+      </label>
+      <div class="note">المسطرة لوغاريتمية: كل علامة = 10 أضعاف اللي قبلها. من 1 متر لحد 88 مليار سنة ضوئية.</div>
+    </div>
+
+    <div class="panel">
+      <h2>المجموعة الشمسية — أحجام حقيقية</h2>
+      <canvas id="cs-solar" style="width:100%;height:330px;border-radius:12px;background:#070c16;display:block;cursor:pointer"></canvas>
+      <div id="cs-legend" class="cs-legend"></div>
+      <div class="note">اضغط على أي كوكب (في الرسم أو في الليستة) تشوف بياناته. المسافات لوغاريتمية عشان تبان، لكن الأقطار نسبية حقيقية.</div>
+    </div>
+
+    <div class="panel">
+      <h2>بيانات الكوكب</h2>
+      <label class="f">وزنك (كجم)<input type="number" id="cs-mass" value="80" min="1" step="1"></label>
+      <div id="cs-card" style="margin-top:10px"></div>
+    </div>
+  </section>
 
   <!-- ============ المكبس الهيدروليكي ============ -->
   <section class="tab" id="tab-press">
@@ -2811,6 +2846,114 @@
 </script>
 <script>
 /* ============================================================
+   مِعمل الكون — المقياس الكوني
+   بيانات حقيقية من NASA Planetary Fact Sheets + مراجع فلكية.
+   كل رقم هنا بوحدات SI، والمصدر مكتوب جنبه.
+   ============================================================ */
+(function (g) {
+  'use strict';
+  var U = (g.UL = g.UL || {});
+
+  var LY = 9.4607e15;          // متر — سنة ضوئية (IAU)
+  var AU = 1.495978707e11;     // متر — وحدة فلكية (IAU 2012)
+
+  /* ---------- الكواكب والأجسام الكبرى ----------
+     المصدر: NASA Planetary Fact Sheet (Metric)، nssdc.gsfc.nasa.gov
+     mass كجم · diam متر · g m/s² · dayLen ساعات (شمسي) · yearDays أيام أرضية
+     Tavg °C · pressure بار · moons عدد · distAU متوسط المسافة من الشمس
+  */
+  var BODIES = [
+    { id: 'mercury', ar: 'عطارد', en: 'Mercury', color: '#9c8f83', mass: 0.330e24, diam: 4.879e6,
+      g: 3.7, vesc: 4300, rotH: 1407.6, dayH: 4222.6, yearDays: 88.0, Tavg: 167, pressure: 0,
+      moons: 0, distAU: 0.387, vOrb: 47400, src: 'NASA Planetary Fact Sheet' },
+    { id: 'venus', ar: 'الزهرة', en: 'Venus', color: '#d8b56b', mass: 4.87e24, diam: 1.2104e7,
+      g: 8.9, vesc: 10400, rotH: -5832.5, dayH: 2802.0, yearDays: 224.7, Tavg: 464, pressure: 92,
+      moons: 0, distAU: 0.723, vOrb: 35000, src: 'NASA Planetary Fact Sheet' },
+    { id: 'earth', ar: 'الأرض', en: 'Earth', color: '#4a90d9', mass: 5.9722e24, diam: 1.2756e7,
+      g: 9.80665, vesc: 11200, rotH: 23.9, dayH: 24.0, yearDays: 365.2, Tavg: 15, pressure: 1,
+      moons: 1, distAU: 1.0, vOrb: 29800, src: 'NASA Earth Fact Sheet + CODATA 2018' },
+    { id: 'moon', ar: 'القمر', en: 'Moon', color: '#b9b9b9', mass: 0.073e24, diam: 3.475e6,
+      g: 1.62, vesc: 2400, rotH: 655.7, dayH: 708.7, yearDays: 27.3, Tavg: -20, pressure: 0,
+      moons: 0, distAU: 0.00257, vOrb: 1022, src: 'NASA Moon Fact Sheet' },
+    { id: 'mars', ar: 'المريخ', en: 'Mars', color: '#c1440e', mass: 0.642e24, diam: 6.792e6,
+      g: 3.73, vesc: 5000, rotH: 24.6, dayH: 24.7, yearDays: 687.0, Tavg: -65, pressure: 0.01,
+      moons: 2, distAU: 1.524, vOrb: 24100, src: 'NASA Mars Fact Sheet' },
+    { id: 'jupiter', ar: 'المشتري', en: 'Jupiter', color: '#d9a066', mass: 1898e24, diam: 1.42984e8,
+      g: 23.1, vesc: 59500, rotH: 9.9, dayH: 9.9, yearDays: 4331, Tavg: -110, pressure: null,
+      moons: 95, distAU: 5.204, vOrb: 13100, src: 'NASA Jupiter Fact Sheet' },
+    { id: 'saturn', ar: 'زحل', en: 'Saturn', color: '#e3c98b', mass: 568e24, diam: 1.20536e8,
+      g: 9.0, vesc: 35500, rotH: 10.7, dayH: 10.7, yearDays: 10747, Tavg: -140, pressure: null,
+      moons: 274, distAU: 9.573, vOrb: 9700, src: 'NASA Saturn Fact Sheet' },
+    { id: 'uranus', ar: 'أورانوس', en: 'Uranus', color: '#8fd6e0', mass: 86.8e24, diam: 5.1118e7,
+      g: 8.7, vesc: 21300, rotH: -17.2, dayH: 17.2, yearDays: 30589, Tavg: -195, pressure: null,
+      moons: 28, distAU: 19.165, vOrb: 6800, src: 'NASA Uranus Fact Sheet' },
+    { id: 'neptune', ar: 'نبتون', en: 'Neptune', color: '#3f6fd8', mass: 102e24, diam: 4.9528e7,
+      g: 11.0, vesc: 23500, rotH: 16.1, dayH: 16.1, yearDays: 59800, Tavg: -200, pressure: null,
+      moons: 16, distAU: 30.178, vOrb: 5400, src: 'NASA Neptune Fact Sheet' },
+    { id: 'pluto', ar: 'بلوتو', en: 'Pluto', color: '#c9b8a8', mass: 0.0130e24, diam: 2.376e6,
+      g: 0.62, vesc: 1200, rotH: -153.3, dayH: 153.3, yearDays: 90560, Tavg: -225, pressure: 0.00001,
+      moons: 5, distAU: 39.482, vOrb: 4700, src: 'NASA Pluto Fact Sheet' },
+    { id: 'sun', ar: 'الشمس', en: 'Sun', color: '#ffcc44', mass: 1.9884e30, diam: 1.3914e9,
+      g: 274.0, vesc: 617600, rotH: 609.12, dayH: 609.12, yearDays: null, Tavg: 5500, pressure: null,
+      moons: 0, distAU: 0, vOrb: 0, src: 'NASA Sun Fact Sheet (نصف القطر 695,700 كم)' }
+  ];
+
+  /* ---------- سلّم الأحجام ----------
+     size بالمتر (قطر أو طول الجسم) · est: true يعني تقدير
+  */
+  var LADDER = [
+    { ar: 'إنسان', size: 1.7, color: '#8fe3c4', src: 'طول بالغ متوسط' },
+    { ar: 'سيارة', size: 4.5, color: '#8fb8e3', src: 'طول سيارة سيدان نموذجية' },
+    { ar: 'حوت أزرق', size: 30, color: '#6fa8dc', src: 'أطول حيوان معروف (~30 م)' },
+    { ar: 'ملعب كرة قدم', size: 105, color: '#8fe3a0', src: '105 م (FIFA)' },
+    { ar: 'برج خليفة', size: 828, color: '#e3c48f', src: '828 م — أعلى مبنى' },
+    { ar: 'جبل إيفرست', size: 8849, color: '#dcdcdc', src: '8,849 م فوق سطح البحر' },
+    { ar: 'سيريس (أكبر كويكب)', size: 9.39e5, color: '#a9a9a9', src: 'NASA Dawn — قطر 939 كم' },
+    { ar: 'القمر', size: 3.475e6, color: '#b9b9b9', src: 'NASA Moon Fact Sheet' },
+    { ar: 'الأرض', size: 1.2756e7, color: '#4a90d9', src: 'NASA Earth Fact Sheet' },
+    { ar: 'المشتري', size: 1.42984e8, color: '#d9a066', src: 'NASA Jupiter Fact Sheet' },
+    { ar: 'الشمس', size: 1.3914e9, color: '#ffcc44', src: 'NASA Sun Fact Sheet' },
+    { ar: 'مدار الأرض', size: 2 * AU, color: '#7fb8ff', src: 'قطر المدار 2 وحدة فلكية' },
+    { ar: 'مدار نبتون', size: 2 * 30.178 * AU, color: '#5f7fd8', src: 'قطر ~60 وحدة فلكية' },
+    { ar: 'سحابة أورط', size: 1.5e16, color: '#9fb0cc', est: true, src: 'تقدير: 100,000–200,000 AU' },
+    { ar: 'أقرب نجم (بروكسيما)', size: 4.24 * LY, color: '#ff9c6b', src: '4.24 سنة ضوئية' },
+    { ar: 'درب التبانة', size: 9.5e20, color: '#c9b8ff', est: true, src: 'تقدير: قطر 100,000 سنة ضوئية' },
+    { ar: 'الكون المرئي', size: 8.8e26, color: '#ffd166', src: 'قطر 93 مليار سنة ضوئية (Planck)' }
+  ];
+
+  function log10(x) { return Math.log(x) / Math.LN10; }
+
+  function human(m) {
+    if (m >= 0.1 * LY) return { v: m / LY, u: 'سنة ضوئية' };
+    if (m >= 0.05 * AU) return { v: m / AU, u: 'وحدة فلكية' };
+    if (m >= 1e3) return { v: m / 1e3, u: 'كم' };
+    if (m >= 1) return { v: m, u: 'م' };
+    return { v: m * 100, u: 'سم' };
+  }
+
+  /* الوزن والوثب على جسم: النتائج من g الحقيقي */
+  function bodyMath(body, massKg, jumpM) {
+    jumpM = jumpM == null ? 0.5 : jumpM;
+    var wEarth = massKg * 9.80665;
+    var wThere = massKg * body.g;
+    var vTake = Math.sqrt(2 * 9.80665 * jumpM);      // سرعة الوثب على الأرض
+    var hThere = vTake * vTake / (2 * Math.max(body.g, 1e-6));
+    var tFall1m = Math.sqrt(2 / Math.max(body.g, 1e-9));   // سقوط 1 م
+    return {
+      wEarth: wEarth, wThere: wThere, ratio: body.g / 9.80665,
+      jumpEarth: jumpM, jumpThere: hThere, tFall1m: tFall1m, vTake: vTake
+    };
+  }
+
+  U.Cosmos = {
+    LY: LY, AU: AU, BODIES: BODIES, LADDER: LADDER,
+    log10: log10, human: human, bodyMath: bodyMath
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ============================================================
    مِعمل الكون — فيزياء الأعطال الكهربائية
    تسخين السلك بالتيار (P = I²R) + فقد حرارة بالحمل الطبيعي،
    ومنه: درجة حرارة السلك مع الزمن، ومتى يصهر العزل، ومتى يشتعل.
@@ -3885,7 +4028,7 @@
 (function () {
   var q = new URLSearchParams(location.search);
   var hash = (location.hash || '').replace('#', '');
-  var map = { chem: 1, lab: 1, periodic: 1, materials: 1, refs: 1, electro: 1, view3d: 1, crash: 1, press: 1 };
+  var map = { chem: 1, lab: 1, periodic: 1, materials: 1, refs: 1, electro: 1, view3d: 1, crash: 1, press: 1, cosmos: 1 };
   if (map[hash]) {
     var b = document.querySelector('.tab-btn[data-tab="' + hash + '"]');
     if (b) b.click();
@@ -4439,6 +4582,262 @@
   $('#pr-run').addEventListener('click', function () { window.LabAudio.init(); window.LabAudio.resume(); run(); });
   ['#pr-force', '#pr-area', '#pr-travel'].forEach(function (s) { $(s).addEventListener('change', run); });
   matSel.addEventListener('change', run);
+  run();
+})();
+
+</script>
+<script>
+/* ============================================================
+   مِعمل الكون — واجهة المقياس الكوني
+   ============================================================ */
+(function () {
+  'use strict';
+  var U = window.UL, C = U.Cosmos;
+  var $ = function (s) { return document.querySelector(s); };
+  var fmt = window.LAB.fmt;
+
+  var slider = $('#cs-zoom');
+  if (!slider) return;
+
+  var selId = 'earth';
+
+  /* ---------- مسطرة الكون اللوغاريتمية ---------- */
+  function placeLevels(xs, levelCount, minGap) {
+    var last = new Array(levelCount).fill(-1e9);
+    var out = [];
+    xs.forEach(function (x) {
+      var lv = 0;
+      for (var i = 0; i < levelCount; i++) { if (x - last[i] >= minGap) { lv = i; break; } lv = i; }
+      last[lv] = x; out.push(lv);
+    });
+    return out;
+  }
+
+  function drawLadder() {
+    var cv = document.getElementById('cs-ladder');
+    if (!cv) return;
+    var w = cv.clientWidth, h = 235;
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = w * dpr; cv.height = h * dpr;
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#070c16'; ctx.fillRect(0, 0, w, h);
+    for (var i = 0; i < 70; i++) {
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.05 + Math.random() * 0.16).toFixed(2) + ')';
+      ctx.fillRect(Math.random() * w, Math.random() * h, 1.3, 1.3);
+    }
+
+    var padL = 16, padR = 16, maxExp = 27, axisY = h - 46;
+    var X = function (e) { return padL + (e / maxExp) * (w - padL - padR); };
+    var center = +slider.value;
+    var lo = Math.max(0, center - 1.6), hi = Math.min(maxExp, center + 1.6);
+
+    var g = ctx.createLinearGradient(X(lo), 0, X(hi), 0);
+    g.addColorStop(0, 'rgba(45,212,191,0)');
+    g.addColorStop(0.5, 'rgba(45,212,191,.20)');
+    g.addColorStop(1, 'rgba(45,212,191,0)');
+    ctx.fillStyle = g; ctx.fillRect(X(lo), 6, Math.max(2, X(hi) - X(lo)), axisY - 6);
+
+    ctx.strokeStyle = 'rgba(150,180,220,.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, axisY); ctx.lineTo(w - padR, axisY); ctx.stroke();
+
+    var anchors = [[0, '1 م'], [3, '1 كم'], [6, '1000 كم'], [9, 'مليون كم'],
+                   [Math.log10(C.AU), 'وحدة فلكية'], [Math.log10(C.LY), 'سنة ضوئية'],
+                   [Math.log10(1e6 * C.LY), 'مليون سنة ضوئية']];
+    anchors.forEach(function (a) {
+      var x = X(a[0]);
+      ctx.strokeStyle = 'rgba(160,190,230,.5)';
+      ctx.beginPath(); ctx.moveTo(x, axisY); ctx.lineTo(x, axisY + 6); ctx.stroke();
+      ctx.save();
+      ctx.translate(x + 2, axisY + 8);
+      ctx.rotate(-Math.PI / 4);
+      ctx.fillStyle = 'rgba(150,175,212,.85)'; ctx.font = '9px system-ui';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(a[1], 0, 0);
+      ctx.restore();
+    });
+
+    // نقاط كل الأجسام على المحور (من غير زحمة)
+    C.LADDER.forEach(function (o) {
+      var x = X(C.log10(o.size));
+      ctx.beginPath(); ctx.arc(x, axisY - 5, 2.2, 0, 6.283);
+      ctx.fillStyle = o.color; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
+    });
+
+    // الأجسام اللي في النطاق بس — أسماؤها عمودية بدون تراكب
+    var inView = C.LADDER.filter(function (o) { return C.log10(o.size) >= lo && C.log10(o.size) <= hi; });
+    var xs = inView.map(function (o) { return X(C.log10(o.size)); });
+    var levels = placeLevels(xs, 4, 46);
+    inView.forEach(function (o, k) {
+      var x = xs[k], y = axisY - 14 - levels[k] * 22;
+      ctx.strokeStyle = 'rgba(45,212,191,.35)';
+      ctx.beginPath(); ctx.moveTo(x, axisY - 6); ctx.lineTo(x, y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.283);
+      ctx.fillStyle = o.color; ctx.fill();
+      ctx.save();
+      ctx.translate(x, y - 8);
+      ctx.rotate(-Math.PI / 2);
+      ctx.font = 'bold 9.5px system-ui';
+      ctx.fillStyle = '#e8eefc'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(o.ar, 0, 0);
+      ctx.restore();
+    });
+
+    ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(X(center), 6); ctx.lineTo(X(center), axisY); ctx.stroke();
+    ctx.lineWidth = 1;
+  }
+
+  /* ---------- المجموعة الشمسية: أحجام حقيقية + مسافات ---------- */
+  var hit = [];
+  function drawSolar() {
+    var cv = document.getElementById('cs-solar');
+    if (!cv) return;
+    var w = cv.clientWidth, h = 300;
+    var dpr = window.devicePixelRatio || 1;
+    cv.width = w * dpr; cv.height = h * dpr;
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#070c16'; ctx.fillRect(0, 0, w, h);
+    for (var i = 0; i < 80; i++) {
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.05 + Math.random() * 0.18).toFixed(2) + ')';
+      ctx.fillRect(Math.random() * w, Math.random() * h, 1.3, 1.3);
+    }
+    hit = [];
+
+    /* الصف الأول: أحجام نسبية حقيقية — من غير أسماء على الكانفس (الأسامي في الليستة تحت) */
+    var bodies = C.BODIES.filter(function (b) { return b.id !== 'sun'; })
+      .slice().sort(function (a, b) { return b.diam - a.diam; });
+    var big = C.BODIES.find(function (b) { return b.id === 'jupiter'; });
+    var maxR = 26, baseY = 66, gap = 8;
+    var total = bodies.reduce(function (s, b) { return s + 2 * Math.max(1.6, (b.diam / big.diam) * maxR) + gap; }, 0);
+    var x = Math.max(8, (w - total) / 2 + 2);
+    bodies.forEach(function (b) {
+      var r = Math.max(1.6, (b.diam / big.diam) * maxR);
+      x += r + gap / 2;
+      ctx.beginPath(); ctx.arc(x, baseY, r, 0, 6.283);
+      ctx.fillStyle = b.color; ctx.fill();
+      if (b.id === selId) { ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1; }
+      hit.push({ id: b.id, x: x, y: baseY, r: Math.max(r, 11) });
+      x += r + gap / 2;
+    });
+    ctx.fillStyle = 'rgba(150,180,220,.55)'; ctx.font = '9px system-ui'; ctx.textAlign = 'right';
+    ctx.fillText('الأقطار نسبية حقيقية — المشتري = 11× الأرض', w - 8, 14);
+
+    var sepY = 128;
+    ctx.strokeStyle = 'rgba(120,150,190,.18)';
+    ctx.beginPath(); ctx.moveTo(10, sepY); ctx.lineTo(w - 10, sepY); ctx.stroke();
+
+    /* الصف التاني: المسافات من الشمس (لوغاريتمي) */
+    var sunX = 20, axY = sepY + 76;
+    var sg = ctx.createRadialGradient(sunX, axY, 1, sunX, axY, 26);
+    sg.addColorStop(0, '#fff2b0'); sg.addColorStop(0.5, '#ffcc44'); sg.addColorStop(1, 'rgba(255,160,40,0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sunX, axY, 26, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'left';
+    ctx.fillText('الشمس', 6, axY + 38);
+
+    var minAU = 0.002, maxAU = 45;
+    var Xd = function (au) {
+      var e = C.log10(Math.max(au, minAU));
+      return sunX + 14 + ((e - C.log10(minAU)) / (C.log10(maxAU) - C.log10(minAU))) * (w - sunX - 26);
+    };
+    ctx.strokeStyle = 'rgba(150,180,220,.28)';
+    ctx.beginPath(); ctx.moveTo(sunX + 12, axY); ctx.lineTo(w - 12, axY); ctx.stroke();
+
+    var order = ['moon', 'mercury', 'venus', 'earth', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto'];
+    var items = order.map(function (id) {
+      var b = C.BODIES.find(function (q) { return q.id === id; });
+      return { b: b, x: Xd(b.distAU) };
+    });
+    var levels = placeLevels(items.map(function (o) { return o.x; }), 4, 40);
+    items.forEach(function (o, k) {
+      var lv = levels[k], up = lv < 2 ? -1 : 1;
+      var dy = up < 0 ? -(16 + (lv) * 20) : (16 + (lv - 2) * 20);
+      var yy = axY + dy;
+      ctx.strokeStyle = 'rgba(150,180,220,.22)';
+      ctx.beginPath(); ctx.moveTo(o.x, axY); ctx.lineTo(o.x, yy); ctx.stroke();
+      ctx.beginPath(); ctx.arc(o.x, yy, 4, 0, 6.283);
+      ctx.fillStyle = o.b.color; ctx.fill();
+      if (o.b.id === selId) { ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 2; ctx.stroke(); ctx.lineWidth = 1; }
+      ctx.fillStyle = o.b.id === selId ? '#2dd4bf' : 'rgba(200,215,235,.85)';
+      ctx.font = (o.b.id === selId ? 'bold ' : '') + '9px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(o.b.ar, o.x, yy + (up < 0 ? -7 : 13));
+      hit.push({ id: o.b.id, x: o.x, y: yy, r: 12 });
+    });
+    ctx.fillStyle = 'rgba(150,180,220,.5)'; ctx.font = '9px system-ui'; ctx.textAlign = 'right';
+    ctx.fillText('المسافة لوغاريتمية', w - 10, sepY + 14);
+  }
+
+  /* ---------- ليجند الأجسام (HTML) ---------- */
+  function legend() {
+    var box = document.getElementById('cs-legend');
+    if (!box) return;
+    var h = '';
+    C.BODIES.forEach(function (b) {
+      h += '<button class="cs-chip' + (b.id === selId ? ' on' : '') + '" data-body="' + b.id + '">' +
+        '<i style="background:' + b.color + '"></i>' + b.ar +
+        '<em>' + fmt(b.diam / 1000, 0) + ' كم</em></button>';
+    });
+    box.innerHTML = h;
+    box.querySelectorAll('[data-body]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        selId = btn.getAttribute('data-body'); window.LabAudio.blip(); run();
+      });
+    });
+  }
+
+  /* ---------- بطاقة الجسم ---------- */
+  function card() {
+    var b = C.BODIES.find(function (x) { return x.id === selId; }) || C.BODIES[2];
+    var mass = +($('#cs-mass') && $('#cs-mass').value) || 80;
+    var m = C.bodyMath(b, mass, 0.5);
+    var vol = (4 / 3) * Math.PI * Math.pow(b.diam / 2, 3);
+    var h = '<div class="k">' +
+      '<span>القطر</span><span>' + fmt(b.diam / 1000, 0) + ' كم</span>' +
+      '<span>الكتلة</span><span>' + fmt(b.mass, 3) + ' كجم</span>' +
+      '<span>الجاذبية على السطح</span><span>' + fmt(b.g, 2) + ' m/s² (' + fmt(m.ratio, 2) + '× الأرض)</span>' +
+      '<span>سرعة الهروب</span><span>' + fmt(b.vesc / 1000, 1) + ' كم/ث</span>' +
+      '<span>طول اليوم الشمسي</span><span>' + (b.dayH ? fmt(b.dayH / 24, 2) + ' يوم أرضي' : '—') + '</span>' +
+      '<span>السنة</span><span>' + (b.yearDays ? fmt(b.yearDays, 1) + ' يوم أرضي' : '—') + '</span>' +
+      '<span>متوسط الحرارة</span><span>' + fmt(b.Tavg, 0) + ' °م</span>' +
+      '<span>ضغط السطح</span><span>' + (b.pressure === null ? 'غير معروف (كوكب غازي)' : fmt(b.pressure, b.pressure < 0.01 ? 5 : 2) + ' بار') + '</span>' +
+      '<span>عدد الأقمار</span><span>' + b.moons + '</span>' +
+      '<span>المسافة من الشمس</span><span>' + (b.distAU ? fmt(b.distAU, 3) + ' وحدة فلكية = ' + fmt(b.distAU * C.AU / 1e9, 2) + ' مليون كم' : '—') + '</span>' +
+      '</div>';
+    h += '<div class="note" style="margin-top:8px">وزنك ' + fmt(mass, 0) + ' كجم هنا ' + fmt(m.wThere, 0) + ' نيوتن، ' +
+      'وعلى الأرض ' + fmt(m.wEarth, 0) + ' نيوتن. لو وثبت 50 سم على الأرض، هتوصل ' + fmt(m.jumpThere, 2) +
+      ' م هنا. جسم بيسقط 1 م بياخد ' + fmt(m.tFall1m, 2) + ' ث.</div>';
+    h += '<div class="src" style="margin-top:6px">المصدر: ' + b.src + ' — nssdc.gsfc.nasa.gov. الحجم = (4/3)πr³.</div>';
+    $('#cs-card').innerHTML = h;
+  }
+
+  function run() {
+    var e = +slider.value;
+    var w = Math.pow(10, e);
+    var hu = C.human(w);
+    var lbl = $('#cs-zoom-label');
+    if (lbl) lbl.textContent = 'نطاق العرض: ' + fmt(hu.v, hu.v < 10 ? 1 : 0) + ' ' + hu.u;
+    drawLadder(); drawSolar(); legend(); card();
+  }
+
+  slider.addEventListener('input', run);
+  var ms = $('#cs-mass'); if (ms) ms.addEventListener('change', card);
+  var sol = document.getElementById('cs-solar');
+  if (sol) {
+    sol.addEventListener('click', function (ev) {
+      var rect = sol.getBoundingClientRect();
+      var x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+      var best = null, bd = 1e9;
+      hit.forEach(function (p) {
+        var d = Math.hypot(p.x - x, p.y - y);
+        if (d < bd) { bd = d; best = p; }
+      });
+      if (best && bd < 26) { selId = best.id; window.LabAudio.blip(); run(); }
+    });
+  }
+  window.addEventListener('resize', function () { setTimeout(run, 120); });
   run();
 })();
 
