@@ -4830,9 +4830,14 @@
   var viewer = null;
   try { viewer = new V3.Viewer(canvas); } catch (e) { viewer = null; }
 
-  if (!viewer) {
-    $('#gl-fallback').style.display = 'block';
-    $('#gl-fallback').textContent = 'المتصفح ده مش بيدعم WebGL — العرض ثلاثي الأبعاد مش هيشتغل عليه. باقي الأقسام شغالة عادي.';
+  if (!viewer || typeof viewer.setScene !== 'function') {
+    var fb = $('#gl-fallback');
+    if (fb) {
+      fb.style.display = 'block';
+      fb.textContent = 'العرض ثلاثي الأبعاد محتاج WebGL، والمتصفح/الجهاز ده مش قادر يشغّله. باقي الأقسام شغالة عادي.';
+    }
+    var cv0 = $('#gl-canvas');
+    if (cv0) cv0.style.display = 'none';
     return;
   }
 
