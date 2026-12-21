@@ -17,7 +17,45 @@ function mapId(raw) {
   return null;
 }
 
-var bad = [], okCount = 0, noHeat = 0, skipped = [];
+
+/* ---------- توازن المعادلة المعروضة نفسها: عدّ ذرات كل عنصر على الطرفين ---------- */
+function displayedEquation(r) {
+  function side(list) {
+    return list.map(function (x) {
+      var s = C.SUB[x[0]];
+      return (x[1] > 1 ? x[1] : '') + (s ? s.f : x[0]);
+    }).join(' + ');
+  }
+  return side(r.r) + ' -> ' + side(r.p);
+}
+function parseTerm(term) {
+  var m = /^\s*(\d*)\s*(.+?)\s*$/.exec(term);
+  var coef = m[1] ? parseInt(m[1], 10) : 1;
+  return { coef: coef, formula: m[2] };
+}
+function checkDisplayed(r) {
+  var eq = displayedEquation(r);
+  var parts = eq.split('->');
+  var counts = [{}, {}];
+  parts.forEach(function (part, si) {
+    part.split('+').forEach(function (term) {
+      var t = parseTerm(term);
+      var a = C.parseFormula(t.formula) || {};
+      Object.keys(a).forEach(function (el) {
+        counts[si][el] = (counts[si][el] || 0) + a[el] * t.coef;
+      });
+    });
+  });
+  var els = Object.keys(counts[0]).concat(Object.keys(counts[1]));
+  var bad = [];
+  els.forEach(function (el) {
+    var l = counts[0][el] || 0, rr = counts[1][el] || 0;
+    if (Math.abs(l - rr) > 1e-9) bad.push(el + ': ' + l + ' مقابل ' + rr);
+  });
+  return { eq: eq, bad: bad };
+}
+
+var bad = [], okCount = 0, noHeat = 0, skipped = [], unbalanced = [];
 C.ALL.forEach(function (rxn) {
   var am = {};
   rxn.r.forEach(function (x) { am[x[0]] = 100; });
@@ -44,10 +82,24 @@ C.ALL.forEach(function (rxn) {
     }
   }
 
+  var bal = checkDisplayed(rxn);
+  if (bal.bad.length) unbalanced.push(bal.eq + '  ||  ' + bal.bad.join(' · '));
   if (!(res.extent > 0)) bad.push([name, 'مدى التفاعل مش موجب']);
   res.products.forEach(function (p) { if (!(p.mass >= 0)) bad.push([name, 'كتلة ناتج سالبة: ' + p.sp.f]); });
   okCount++;
 });
+
+
+/* ---------- اختبار سلبي: لازم الفحص يمسك معادلة غلط ---------- */
+(function () {
+  var fake = { r: [['Fe2O3', 1], ['Al', 2]], p: [['Fe', 2], ['Al2O3', 2]] };
+  var res = checkDisplayed(fake);
+  if (!res.bad.length) {
+    console.log('فشل الاختبار السلبي: الفحص مش بيمسك معادلة مش موزونة!');
+    process.exit(1);
+  }
+  console.log('اختبار سلبي: الفحص بيمسك ' + res.bad.length + ' عنصر مش متوازن في معادلة مكسورة عن قصد');
+})();
 
 console.log('تفاعلات مفحوصة: ' + C.ALL.length + ' · سليمة: ' + okCount + ' · بدون بيانات حرارة: ' + noHeat);
 if (skipped.length) { console.log('مش اتحلّت (محتاجة مراجعة):'); skipped.forEach(function (x) { console.log('  - ' + x); }); }
@@ -56,5 +108,10 @@ if (bad.length) {
   bad.forEach(function (b) { console.log('  x ' + b[0] + ' — ' + b[1]); });
   process.exit(1);
 } else {
-  console.log('\nكل التفاعلات متسقة الوحدات');
+  if (unbalanced.length) {
+  console.log('\nمعادلات مش موزونة (' + unbalanced.length + '):');
+  unbalanced.forEach(function (u) { console.log('  ! ' + u); });
+  process.exit(1);
+}
+console.log('\nكل المعادلات موزونة ذريًا وكل الوحدات متسقة');
 }

@@ -34,7 +34,7 @@
       var s = C.SUB[x[0]];
       eq += (i ? ' + ' : '') + (x[1] > 1 ? x[1] : '') + (s ? s.f : x[0]);
     });
-    eq += ' -> ';
+    eq += '  \u2192  ';
     r.p.forEach(function (x, i) {
       var s = C.SUB[x[0]];
       eq += (i ? ' + ' : '') + (x[1] > 1 ? x[1] : '') + (s ? s.f : x[0]);
