@@ -1,0 +1,35 @@
+{
+  "name": "universe-lab",
+  "productName": "UniverseLab",
+  "version": "1.0.0",
+  "description": "معمل الكون — محرك فيزياء وكيمياء تفاعلي بأرقام حقيقية",
+  "main": "main.js",
+  "author": "Fathy Ahmed",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis portable --x64"
+  },
+  "devDependencies": {
+    "electron": "31.7.7",
+    "electron-builder": "24.13.3"
+  },
+  "build": {
+    "appId": "com.fathy.universelab",
+    "productName": "UniverseLab",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "app/**/*"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }],
+      "icon": "app/icon-512.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "معمل الكون"
+    },
+    "portable": { "artifactName": "UniverseLab-${version}-portable.${ext}" }
+  }
+}

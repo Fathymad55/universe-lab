@@ -1,0 +1,55 @@
+name: Build Windows app
+
+on:
+  push:
+    paths:
+      - 'winapp/**'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install deps
+        working-directory: winapp
+        run: npm install --no-audit --no-fund
+
+      - name: Build (installer + portable)
+        working-directory: winapp
+        run: npx electron-builder --win nsis portable --x64 --publish never
+
+      - name: List output
+        working-directory: winapp
+        run: dir dist
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: UniverseLab-windows
+          path: winapp/dist/*.exe
+          if-no-files-found: error
+
+      - name: Create / update release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: معمل الكون v1.0.${{ github.run_number }}
+          body: |
+            نسخة ويندوز من معمل الكون — محرك فيزياء وكيمياء تفاعلي.
+            - UniverseLab-*-portable.exe : نسخة محمولة تشتغل بدون تثبيت.
+            - UniverseLab Setup *.exe : مثبّت عادي مع اختصار على سطح المكتب.
+            التطبيق يعمل أوفلاين بالكامل، بدون أي حساب أو مفتاح.
+          files: |
+            winapp/dist/*.exe
+          draft: false
+          prerelease: false

@@ -1,0 +1,17 @@
+{
+  "name": "معمل الكون — فيزياء وكيمياء",
+  "short_name": "معمل الكون",
+  "description": "محرك فيزياء وكيمياء تفاعلي بأرقام وقوانين حقيقية",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#070c16",
+  "theme_color": "#0a1220",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
