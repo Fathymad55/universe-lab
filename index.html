@@ -90,6 +90,12 @@
   .note a{display:inline-block;direction:ltr;unicode-bidi:isolate;color:#7fd7ff;
     text-decoration:none;border-bottom:1px dotted rgba(127,215,255,.5);word-break:break-all}
   .note a:hover{color:#aee9ff}
+  .reflist{list-style:none;padding-inline-start:0;margin:0}
+  .reflist li{padding:9px 0;border-top:1px solid rgba(255,255,255,.06)}
+  .reflist li:first-child{border-top:none;padding-top:2px}
+  .reflist b{display:block;color:#e8eef7;font-size:12px;letter-spacing:.2px}
+  .reflist .rd{display:block;margin:2px 0 3px;color:var(--dim);font-size:11.5px;line-height:1.7}
+  .reflist a{font-size:11px}
   .ptable{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px;direction:ltr}
   @media(max-width:700px){.ptable{gap:2px}}
   .el{aspect-ratio:1;border-radius:6px;border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;
@@ -4525,20 +4531,20 @@
   $('#mat-search').addEventListener('input', function () { renderMats(this.value); });
 
   $('#refs-body').innerHTML =
-    '<ul style="line-height:1.9;padding-inline-start:18px">' +
-    '<li><b>NASA Planetary Fact Sheets</b> — جاذبية وضغط وحرارة كل بيئة: ' +
+    '<ul class="reflist">' +
+    '<li><b>NASA Planetary Fact Sheets</b><span class="rd">جاذبية وضغط وحرارة كل بيئة في المجموعة الشمسية.</span>' +
     '<a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/" target="_blank" rel="noopener">nssdc.gsfc.nasa.gov/planetary/factsheet</a></li>' +
-    '<li><b>CODATA 2018</b> — g = 9.80665 m/s² (قيمة مضبوطة).</li>' +
-    '<li><b>NIST Chemistry WebBook</b> — حرارة التكوين القياسية ΔHf° لكل مادة: ' +
+    '<li><b>CODATA 2018</b><span class="rd">قيمة عجلة الجاذبية القياسية g = 9.80665 m/s² (قيمة مضبوطة بالتعريف).</span></li>' +
+    '<li><b>NIST Chemistry WebBook</b><span class="rd">حرارة التكوين القياسية ΔHf° لكل مادة في التفاعلات.</span>' +
     '<a href="https://webbook.nist.gov/chemistry/" target="_blank" rel="noopener">webbook.nist.gov</a></li>' +
-    '<li><b>CRC Handbook of Chemistry and Physics</b> — الحرارة النوعية، التوصيل الحراري، الانصهار والغليان.</li>' +
-    '<li><b>Engineering Toolbox</b> — كثافات المواد الصلبة والسوائل: ' +
-    '<a href="https://www.engineeringtoolbox.com/density-solids-d_1265.html" target="_blank" rel="noopener">density-solids</a></li>' +
-    '<li><b>MechCodex</b> — معاملات الارتداد النموذجية: ' +
-    '<a href="https://mechcodex.com/reference/coefficients-of-restitution" target="_blank" rel="noopener">coefficients-of-restitution</a></li>' +
-    '<li><b>IUPAC 2021</b> — الأوزان الذرية القياسية.</li>' +
+    '<li><b>CRC Handbook of Chemistry and Physics</b><span class="rd">الحرارة النوعية، التوصيل الحراري، الانصهار والغليان.</span></li>' +
+    '<li><b>Engineering Toolbox</b><span class="rd">كثافات المواد الصلبة والسوائل.</span>' +
+    '<a href="https://www.engineeringtoolbox.com/density-solids-d_1265.html" target="_blank" rel="noopener">engineeringtoolbox.com/density-solids-d_1265</a></li>' +
+    '<li><b>MechCodex</b><span class="rd">معاملات الارتداد النموذجية للمواد.</span>' +
+    '<a href="https://mechcodex.com/reference/coefficients-of-restitution" target="_blank" rel="noopener">mechcodex.com/reference/coefficients-of-restitution</a></li>' +
+    '<li><b>IUPAC 2021</b><span class="rd">الأوزان الذرية القياسية للعناصر.</span></li>' +
     '</ul>' +
-    '<div class="note">القيم اللي مش موجودة في المصادر مكتوب عليها «غير متاح» أو «تقديري» — مفيش رقم مخترع.</div>';
+    '<div class="note" style="margin-top:10px">القيم اللي مش موجودة في المصادر مكتوب عليها «غير متاح» أو «تقديري» — مفيش رقم مخترع.</div>';
 
   $('#limits-body').innerHTML =
     '<ul style="line-height:1.9;padding-inline-start:18px">' +
