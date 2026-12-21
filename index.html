@@ -2237,6 +2237,40 @@
     });
     return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: new Uint16Array(idx) };
   }
+  // مجسم إنسان مبسط بنسب صحيحة (طول 1.77 م ≈ 7.7 رأس)
+  function figureParts() {
+    var parts = [];
+    var skin = { color: [0.86, 0.72, 0.60], metal: 0, rough: 0.75 };
+    var cloth = { color: [0.24, 0.34, 0.52], metal: 0, rough: 0.9 };
+    // رجلين
+    parts.push({ kind: 'cyl', r: 0.075, h: 0.86, x: -0.105, y: 0, z: 0, mat: cloth });
+    parts.push({ kind: 'cyl', r: 0.075, h: 0.86, x: 0.105, y: 0, z: 0, mat: cloth });
+    // حوض
+    parts.push({ kind: 'box', w: 0.34, h: 0.16, d: 0.22, x: 0, y: 0.86, z: 0, mat: cloth });
+    // جذع بعرض وسمك
+    parts.push({ kind: 'box', w: 0.40, h: 0.50, d: 0.24, x: 0, y: 1.02, z: 0, mat: cloth });
+    // كتفين
+    parts.push({ kind: 'box', w: 0.44, h: 0.09, d: 0.23, x: 0, y: 1.48, z: 0, mat: cloth });
+    // دراعات
+    parts.push({ kind: 'cyl', r: 0.055, h: 0.62, x: -0.245, y: 0.90, z: 0, mat: cloth });
+    parts.push({ kind: 'cyl', r: 0.055, h: 0.62, x: 0.245, y: 0.90, z: 0, mat: cloth });
+    // رقبة
+    parts.push({ kind: 'cyl', r: 0.05, h: 0.12, x: 0, y: 1.55, z: 0, mat: skin });
+    // رأس (قطر ~0.23 م)
+    parts.push({ kind: 'sphere', r: 0.105, x: 0, y: 1.665, z: 0, mat: skin });
+    return parts;
+  }
+
+  function discGeom(seg) {
+    var pos = [0, 0, 0], nrm = [0, 1, 0], idx = [];
+    for (var i = 0; i <= seg; i++) {
+      var a = i / seg * Math.PI * 2;
+      pos.push(Math.cos(a), 0, Math.sin(a)); nrm.push(0, 1, 0);
+    }
+    for (i = 1; i <= seg; i++) idx.push(0, i, i + 1);
+    return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: new Uint16Array(idx) };
+  }
+
   function cylinderGeom(r, h, seg) {
     var pos = [], nrm = [], idx = [];
     for (var i = 0; i <= seg; i++) {
@@ -2309,18 +2343,16 @@
       {
         id: 'human', ar: 'مرجع بشري مبسط 1.75 م',
         objects: [
-          { kind: 'capsule', r: 0.16, h: 1.45, x: 0, y: 0, z: 0, mat: { color: [0.85, 0.72, 0.6], metal: 0, rough: 0.7 } },
-          { kind: 'sphere', r: 0.11, x: 0, y: 1.62, z: 0, mat: { color: [0.85, 0.72, 0.6], metal: 0, rough: 0.7 } }
+          { kind: 'figure', x: 0, y: 0, z: 0 }
         ],
         note: 'مرجع بشري مبسط بارتفاع 1.75 م — للمقارنة البصرية بالحجم، مش مجسم تفصيلي.'
       },
       {
         id: 'compare', ar: 'مقارنة: كرة + طوبة + إنسان',
         objects: [
-          { kind: 'sphere', r: 0.05, x: -0.7, y: 0.05, z: 0, mat: { color: [0.62, 0.66, 0.72], metal: 1, rough: 0.25 } },
-          { kind: 'box', w: 0.25, h: 0.06, d: 0.12, x: -0.2, y: 0.03, z: 0, mat: { color: [0.63, 0.33, 0.25], metal: 0, rough: 0.85 } },
-          { kind: 'capsule', r: 0.16, h: 1.45, x: 0.6, y: 0, z: 0, mat: { color: [0.85, 0.72, 0.6], metal: 0, rough: 0.7 } },
-          { kind: 'sphere', r: 0.11, x: 0.6, y: 1.62, z: 0, mat: { color: [0.85, 0.72, 0.6], metal: 0, rough: 0.7 } }
+          { kind: 'sphere', r: 0.05, x: -0.55, y: 0.05, z: 0, mat: { color: [0.62, 0.66, 0.72], metal: 1, rough: 0.25 } },
+          { kind: 'box', w: 0.25, h: 0.06, d: 0.12, x: -0.12, y: 0.03, z: 0, mat: { color: [0.63, 0.33, 0.25], metal: 0, rough: 0.85 } },
+          { kind: 'figure', x: 0.55, y: 0, z: 0 }
         ],
         note: 'نفس الحجم الحقيقي للثلاثة جنب بعض.'
       },
@@ -2369,21 +2401,29 @@
     var G = {
       sphere: buf(sphereGeom(28, 20)),
       box: buf(boxGeom(1, 1, 1)),
-      cyl: buf(cylinderGeom(0.16, 1.45, 24))
+      cyl: buf(cylinderGeom(1, 1, 24)),
+      disc: buf(discGeom(28))
     };
 
     var view = { az: 0.7, el: 0.28, dist: 3.2, target: [0, 0.6, 0] };
+    var lastVP = mat4();
 
     this.setScene = function (sc) {
       this.scene = sc;
-      // ضبط الكاميرا تلقائيًا على أكبر جسم
-      var maxY = 0.2, spread = 0.2;
+      // كادر يحيط بكل الأجسام ويملا الشاشة
+      var minX = Infinity, maxX = -Infinity, maxY = 0.05, minZ = Infinity, maxZ = -Infinity;
       sc.objects.forEach(function (o) {
-        maxY = Math.max(maxY, o.y + (o.kind === 'sphere' ? o.r : o.kind === 'box' ? o.h : o.h));
-        spread = Math.max(spread, Math.abs(o.x) + 0.3);
+        var hh = o.kind === 'figure' ? 1.77 : o.kind === 'sphere' ? o.r * 2 : o.kind === 'box' ? o.h : o.h;
+        var ww = o.kind === 'figure' ? 0.55 : o.kind === 'sphere' ? o.r * 2 : o.kind === 'box' ? o.w : o.r * 2;
+        var dd = o.kind === 'figure' ? 0.3 : o.kind === 'sphere' ? o.r * 2 : o.kind === 'box' ? o.d : o.r * 2;
+        minX = Math.min(minX, o.x - ww / 2); maxX = Math.max(maxX, o.x + ww / 2);
+        minZ = Math.min(minZ, o.z - dd / 2); maxZ = Math.max(maxZ, o.z + dd / 2);
+        maxY = Math.max(maxY, o.y + hh);
       });
-      view.target = [0, maxY * 0.55, 0];
-      view.dist = Math.max(1.2, Math.max(maxY, spread) * 2.6);
+      var cx2 = (minX + maxX) / 2, cz2 = (minZ + maxZ) / 2;
+      view.target = [cx2, maxY * 0.5, cz2];
+      var radius = Math.max(0.12, Math.max((maxX - minX) / 2, (maxZ - minZ) / 2, maxY * 0.6));
+      view.dist = radius / Math.tan(0.4) * 1.6;
     };
 
     this.orbit = function (dx, dy) {
@@ -2408,12 +2448,33 @@
       var proj = perspective(mat4(), 0.8, w / h, 0.02, 200);
       var v = lookAt(mat4(), eye, view.target, [0, 1, 0]);
       var vp = multiply(mat4(), proj, v);
+      lastVP = vp;
 
       // أرضية شبكية بخطوط مترية
       drawGrid(vp, view.dist);
 
       var self = this;
+      // ظل تلامس تحت كل جسم
       (this.scene ? this.scene.objects : []).forEach(function (o) {
+        var sw = o.kind === 'figure' ? 0.55 : o.kind === 'sphere' ? o.r * 2.2 : o.kind === 'box' ? o.w * 1.05 : o.r * 2.2;
+        var model = identity(mat4());
+        model[0] = sw; model[5] = 1; model[10] = sw;
+        model[12] = o.x; model[13] = 0.003; model[14] = o.z;
+        gl.uniformMatrix4fv(loc.uMVP, false, multiply(mat4(), vp, model));
+        gl.uniformMatrix4fv(loc.uModel, false, model);
+        gl.uniform3f(loc.uColor, 0.02, 0.03, 0.05);
+        gl.uniform1f(loc.uMetal, 0); gl.uniform1f(loc.uRough, 1); gl.uniform1f(loc.uAlpha, 0.42);
+        bindDraw(G.disc);
+      });
+      gl.uniform1f(loc.uAlpha, 1);
+
+      (this.scene ? this.scene.objects : []).forEach(function (o) {
+        if (o.kind === 'figure') {
+          figureParts().forEach(function (pt) {
+            drawPart(pt, o);
+          });
+          return;
+        }
         var model = identity(mat4());
         var sx = 1, sy = 1, sz = 1;
         if (o.kind === 'sphere') { sx = sy = sz = o.r * 2; }
@@ -2432,6 +2493,25 @@
         bindDraw(g);
       });
     };
+
+    function drawPart(pt, base) {
+      var model = identity(mat4());
+      var sx = 1, sy = 1, sz = 1;
+      if (pt.kind === 'sphere') { sx = sy = sz = pt.r * 2; }
+      else if (pt.kind === 'box') { sx = pt.w; sy = pt.h; sz = pt.d; }
+      else { sx = sz = pt.r * 2; sy = pt.h; }
+      model[0] = sx; model[5] = sy; model[10] = sz;
+      model[12] = base.x + pt.x; model[13] = base.y + pt.y; model[14] = base.z + pt.z;
+      var mvp = multiply(mat4(), lastVP, model);
+      gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+      gl.uniformMatrix4fv(loc.uModel, false, model);
+      gl.uniform3fv(loc.uColor, pt.mat.color);
+      gl.uniform1f(loc.uMetal, pt.mat.metal || 0);
+      gl.uniform1f(loc.uRough, pt.mat.rough == null ? 0.7 : pt.mat.rough);
+      gl.uniform1f(loc.uAlpha, 1);
+      var g = pt.kind === 'sphere' ? G.sphere : pt.kind === 'box' ? G.box : G.cyl;
+      bindDraw(g);
+    }
 
     function bindDraw(g) {
       gl.bindBuffer(gl.ARRAY_BUFFER, g.p);
@@ -3863,7 +3943,8 @@
     viewer.setScene(s);
     $('#gl-note').textContent = s.note;
     var rows = s.objects.map(function (o) {
-      var dim = o.kind === 'sphere' ? 'قطر ' + fmt(o.r * 200, 1) + ' سم'
+      var dim = o.kind === 'figure' ? 'طول 177 سم'
+        : o.kind === 'sphere' ? 'قطر ' + fmt(o.r * 200, 1) + ' سم'
         : o.kind === 'box' ? (o.w * 100) + '×' + (o.d * 100) + '×' + (o.h * 100) + ' سم'
           : 'طول ' + fmt((o.h + o.r * 2) * 100, 0) + ' سم';
       return '<div class="pill">' + dim + '</div>';
