@@ -54,11 +54,30 @@ jobs:
       - name: Attach APK to release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: معمل الكون v1.0.${{ github.run_number }}
+          tag_name: build-${{ github.sha }}
+          name: معمل الكون — نسخة ${{ github.sha }}
           body: |
-            نسخة أندرويد (APK) من معمل الكون — محرك فيزياء وكيمياء تفاعلي.
-            التطبيق يعمل أوفلاين بالكامل، بدون أي حساب أو مفتاح.
+            معمل الكون — محرك فيزياء وكيمياء تفاعلي، أوفلاين بالكامل، بدون أي حساب أو مفتاح.
+            - UniverseLab.apk : نسخة أندرويد.
+            - UniverseLab-*-portable.exe / Setup : نسخة ويندوز (بتتبني في نفس الدفعة).
           files: UniverseLab.apk
           draft: false
           prerelease: false
+
+      # تنظيف: نسيب أحدث 3 إصدارات بس، والباقي يتمسح مع التاجات بتاعته
+      - name: Prune old releases (keep newest 3)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          gh release list --limit 100 --json tagName,createdAt \
+            | jq -r 'sort_by(.createdAt) | reverse | .[3:] | .[] | [.tagName, .createdAt] | @tsv' \
+            | while IFS=$'\t' read -r tag created; do
+                [ -z "${tag:-}" ] && continue
+                age=$(( $(date +%s) - $(date -d "$created" +%s) ))
+                if [ "$age" -lt 1200 ]; then echo "skip fresh: $tag"; continue; fi
+                echo "delete: $tag"
+                gh release delete "$tag" --yes --cleanup-tag || echo "failed: $tag"
+              done
+          echo "== releases now:"
+          gh release list --limit 10

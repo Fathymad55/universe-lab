@@ -39,16 +39,17 @@ jobs:
           path: winapp/dist/*.exe
           if-no-files-found: error
 
+      # نفس التاج للويندوز والأندرويد => إصدار واحد لكل دفعة، فيه كل الملفات
       - name: Create / update release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: معمل الكون v1.0.${{ github.run_number }}
+          tag_name: build-${{ github.sha }}
+          name: معمل الكون — نسخة ${{ github.sha }}
           body: |
-            نسخة ويندوز من معمل الكون — محرك فيزياء وكيمياء تفاعلي.
+            معمل الكون — محرك فيزياء وكيمياء تفاعلي، أوفلاين بالكامل، بدون أي حساب أو مفتاح.
             - UniverseLab-*-portable.exe : نسخة محمولة تشتغل بدون تثبيت.
             - UniverseLab Setup *.exe : مثبّت عادي مع اختصار على سطح المكتب.
-            التطبيق يعمل أوفلاين بالكامل، بدون أي حساب أو مفتاح.
+            - UniverseLab.apk : نسخة أندرويد (بتتبني في نفس الدفعة).
           files: |
             winapp/dist/*.exe
           draft: false

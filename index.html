@@ -964,6 +964,35 @@
     }
   ].filter(function (r) { return !r.hidden; });
 
+  /* ---------- تنسيق الأرقام (مصدر واحد لكل التطبيق) ---------- */
+  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+  var LRI = '\u2066', PDI = '\u2069';   // عزل اتجاه: الرقم يفضل LTR جوه نص عربي
+  function group(s) {                     // 142984 -> 142,984
+    var parts = s.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return parts.join('.');
+  }
+  var fmt = function (v, d) {
+    if (v == null || !isFinite(v)) return '—';
+    var a = Math.abs(v);
+    if (a < 1e-12) return '0';
+    var dec = d == null ? 2 : d;
+    // أرقام عادية: أقل من 1e12 — تتكتب كاملة بفواصل آلاف
+    if (a < 1e12 && a >= 1e-3) {
+      var str = group(a >= 1e4 ? v.toFixed(0) : v.toFixed(dec));
+      if (/^-0(\.0+)?$/.test(str)) str = str.slice(1);   // -0 مش رقم
+      return LRI + str + PDI;
+    }
+    // علمي: 1.99 × 10³⁰ — بأُس مرتفع وعزل اتجاه
+    var e = Math.floor(Math.log10(a));
+    var m = v / Math.pow(10, e);
+    if (Math.abs(m) >= 9.995) { m /= 10; e += 1; }
+    var exp = String(Math.abs(e)).split('').map(function (ch) { return SUP[ch]; }).join('');
+    return LRI + m.toFixed(2) + ' × 10' + (e < 0 ? SUP['-'] : '') + exp + PDI;
+  };
+
+  U.fmt = fmt;
+
   U.DATA = {
     ATOMS: ATOMS,
     MATERIALS: MATERIALS,
@@ -3670,30 +3699,7 @@
   'use strict';
   var U = window.UL, P = U.Physics, C = U.Chem, D = U.DATA, A = window.LabAudio;
   var $ = function (s) { return document.querySelector(s); };
-  var SUP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
-  var LRI = '\u2066', PDI = '\u2069';   // عزل اتجاه: الرقم يفضل LTR جوه نص عربي
-  function group(s) {                     // 142984 -> 142,984
-    var parts = s.split('.');
-    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    return parts.join('.');
-  }
-  var fmt = function (v, d) {
-    if (v == null || !isFinite(v)) return '—';
-    var a = Math.abs(v);
-    if (a < 1e-12) return '0';
-    var dec = d == null ? 2 : d;
-    // أرقام عادية: أقل من 1e12 — تتكتب كاملة بفواصل آلاف
-    if (a < 1e12 && a >= 1e-3) {
-      if (a >= 1e4) return LRI + group(v.toFixed(0)) + PDI;
-      return LRI + group(v.toFixed(dec)) + PDI;
-    }
-    // علمي: 1.99 × 10³⁰ — بأُس مرتفع وعزل اتجاه
-    var e = Math.floor(Math.log10(a));
-    var m = v / Math.pow(10, e);
-    if (Math.abs(m) >= 9.995) { m /= 10; e += 1; }
-    var exp = String(Math.abs(e)).split('').map(function (ch) { return SUP[ch]; }).join('');
-    return LRI + m.toFixed(2) + ' × 10' + (e < 0 ? SUP['-'] : '') + exp + PDI;
-  };
+  var fmt = U.fmt;   // تنسيق الأرقام موحّد في core-data.js (مصدر واحد + اختبار)
   function toast(msg) {
     var t = $('#toast'); t.textContent = msg; t.classList.add('on');
     clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('on'); }, 2200);
