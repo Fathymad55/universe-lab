@@ -4956,13 +4956,22 @@
   var aSel = $('#cr-a'), bSel = $('#cr-b');
   if (!aSel) return;
   CR.VEHICLES.forEach(function (v) {
-    var o1 = document.createElement('option'); o1.value = v.id; o1.textContent = v.ar + ' — ' + v.mass + ' كجم';
+    var o1 = document.createElement('option'); o1.value = v.id; o1.textContent = v.ar + ' — ' + fmt(v.mass, 0) + ' كجم';
     aSel.appendChild(o1);
     var o2 = o1.cloneNode(true); bSel.appendChild(o2);
   });
   aSel.value = 'sedan'; bSel.value = 'truck';
 
   function bar(v) { return Math.max(0.05, Math.min(1, v)) * 100; }
+
+
+  function fsmart(x) {
+    x = Math.abs(x || 0);
+    if (x === 0) return '0';
+    if (x < 1) return fmt(x, 2);
+    if (x < 10) return fmt(x, 1);
+    return fmt(x, 0);
+  }
 
   function run() {
     var v1 = (+$('#cr-v1').value || 0) / 3.6;
@@ -4980,9 +4989,9 @@
       h += '<div class="prod" style="align-items:flex-start">' +
         '<div class="sw" style="background:' + (row[0] === 'A' ? '#6aa6ff' : '#ffb84d') + '"></div>' +
         '<div style="flex:1">' +
-        '<div style="font-size:13.5px"><b>' + v.ar + '</b> <span class="src">' + v.mass + ' كجم · ' + v.len + ' م</span></div>' +
+        '<div style="font-size:13.5px"><b>' + v.ar + '</b> <span class="src">' + fmt(v.mass, 0) + ' كجم · ' + fmt(v.len, 1) + ' م</span></div>' +
         '<div class="note">السرعة قبل: ' + fmt(Math.abs(row[3]) * 3.6, 0) + ' كم/س · بعد: ' + fmt(Math.abs(row[4]) * 3.6, 0) + ' كم/س</div>' +
-        '<div class="note">تغيّر السرعة Δv = <b>' + fmt(p.dvKmh, 0) + ' كم/س</b> · قمة التباطؤ ≈ <b>' + fmt(p.g, 0) + ' g</b></div>' +
+        '<div class="note">تغيّر السرعة Δv = <b>' + fsmart(p.dvKmh) + ' كم/س</b> · قمة التباطؤ ≈ <b>' + fsmart(p.g) + ' g</b></div>' +
         '<div class="note">طاقة امتصّتها المركبة: ' + fmt(p.dke / 1000, 1) + ' kJ · مسافة الانضغاط ' + fmt(p.crush * 100, 0) + ' سم</div>' +
         '<div class="badge ' + p.sevClass + '">' + p.sev + '</div>' +
         '</div></div>';
