@@ -114,6 +114,17 @@
 .tab-btn{display:inline-flex;align-items:center;gap:5px}
 .tab-btn svg{width:14px;height:14px;flex:0 0 14px;opacity:.9}
 </style>
+<style id="vault-css">
+.vcard{background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);border-right:3px solid #2dd4bf;
+ border-radius:12px;padding:9px 11px;margin-bottom:8px}
+.vhead{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}
+.vhead b{color:#eaf1fb}
+.vsub{font-size:10.5px;color:#8fa3bd;margin-top:2px;direction:ltr;text-align:right}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-top:6px;font-size:11px}
+.vgrid span:nth-child(odd){color:#8fa3bd}
+.vgrid span:nth-child(even){color:#dbe6f7;text-align:left;direction:ltr}
+.vmiss{color:#6b7a90}
+</style>
 </head>
 <body>
 <header>
@@ -449,6 +460,13 @@
       <div style="overflow:auto;max-height:65vh;margin-top:8px">
         <table id="mat-table"><thead><tr><th>المادة</th><th>الكثافة</th><th>حرارة نوعية</th><th>توصيل</th><th>انصهار</th><th>ارتداد</th><th>احتكاك</th></tr></thead><tbody></tbody></table>
       </div>
+    </div>
+
+    <div class="panel" style="margin-top:10px">
+      <h2>الخزنة الكبيرة — 185 مادة</h2>
+      <input type="search" id="vault-q" placeholder="ابحث… (جرانيت، نايلون، كبريتات نحاس)">
+      <div id="vault-cats" class="cs-legend" style="margin-top:8px"></div>
+      <div id="vault-list" style="margin-top:6px"></div>
     </div>
   </section>
 
@@ -2958,6 +2976,274 @@
 </script>
 <script>
 /* ============================================================
+   مِعمل الكون — مكتبة المواد الكبيرة (Vault)
+   كل صف: [id, ar, en, formula, rho kg/m³, melt K, boil K, mohs, sigma_c MPa, sigma_t MPa, color, flags]
+   flags: 'e' = قيمة تقديرية/نموذجية للفئة، '?' = غير متاح
+   المصادر: CRC Handbook (85th+), NIST Chemistry WebBook, Engineering Toolbox,
+            ASM Handbook (سبائك), Mindat/Webmineral (معادن), مصنّعو الپوليمرات (MatWeb).
+   ملاحظة: خصائص السبائك والپوليمرات والمواد الطبيعية نطاقات — الرقم هنا قيمة نموذجية.
+   ============================================================ */
+(function (g) {
+  'use strict';
+  var U = (g.UL = g.UL || {});
+
+  var ATOM = U.DATA ? U.DATA.ATOMS : {};
+
+  /* كتلة مولية من الصيغة — بتتحسب من الأوزان الذرية IUPAC 2021 */
+  function molarMass(formula) {
+    if (!formula) return null;
+    var s = formula.replace(/[·.]/g, ''), total = 0, i = 0, ok = false;
+    var re = /([A-Z][a-z]?)(\d*)/g, m;
+    while ((m = re.exec(s))) {
+      var sym = m[1], n = m[2] ? parseInt(m[2], 10) : 1;
+      if (ATOM[sym] == null) { ok = false; break; }
+      total += ATOM[sym] * n; ok = true;
+    }
+    return ok ? total : null;
+  }
+
+  var COMPOUNDS = [
+    ['ice', 'جليد', 'Ice', 'H2O', 917, 273, 373, 1.5, 0, 0, '#cfe8ff', 'e'],
+    ['nacl', 'ملح الطعام', 'Sodium chloride', 'NaCl', 2165, 1074, 1738, 2.5, 0, 0, '#f2f2ea'],
+    ['kcl', 'كلوريد البوتاسيوم', 'Potassium chloride', 'KCl', 1984, 1046, 1690, 2, 0, 0, '#eeeade'],
+    ['caco3', 'كربونات الكالسيوم (كالسيت)', 'Calcium carbonate', 'CaCO3', 2710, 1173, null, 3, 0, 0, '#e8e4d8'],
+    ['cao', 'أكسيد الكالسيوم (جير حي)', 'Calcium oxide', 'CaO', 3340, 2886, 3123, 3.5, 0, 0, '#f0efe6'],
+    ['caoh2', 'هيدروكسيد الكالسيوم (جير مطفأ)', 'Calcium hydroxide', 'Ca(OH)2', 2211, 853, null, 2.5, 0, 0, '#f4f2ea', 'e'],
+    ['naoh', 'هيدروكسيد الصوديوم (صودا كاوية)', 'Sodium hydroxide', 'NaOH', 2130, 591, 1663, 2, 0, 0, '#f7f7f2'],
+    ['koh', 'هيدروكسيد البوتاسيوم', 'Potassium hydroxide', 'KOH', 2044, 633, 1590, 2, 0, 0, '#f6f6f0'],
+    ['na2co3', 'كربونات الصوديوم (صودا الغسيل)', 'Sodium carbonate', 'Na2CO3', 2540, 1124, null, 2.5, 0, 0, '#f5f5ef'],
+    ['nahco3', 'بيكربونات الصوديوم', 'Sodium bicarbonate', 'NaHCO3', 2200, 323, null, 2.5, 0, 0, '#f8f8f4'],
+    ['sio2', 'ثاني أكسيد السيليكون (كوارتز)', 'Silicon dioxide', 'SiO2', 2650, 1986, 3220, 7, 1100, 50, '#e6e9ee'],
+    ['al2o3', 'أكسيد الألومنيوم (ألومينا)', 'Aluminium oxide', 'Al2O3', 3950, 2345, 3250, 9, 2600, 300, '#eef1f4'],
+    ['fe2o3', 'أكسيد الحديديك (هيماتيت)', 'Iron(III) oxide', 'Fe2O3', 5242, 1838, null, 6, 0, 0, '#8c3a2a'],
+    ['fe3o4', 'أكسيد الحديد المغناطيسي', 'Magnetite', 'Fe3O4', 5170, 1870, null, 5.5, 0, 0, '#3a3a42'],
+    ['feo', 'أكسيد الحديدوز', 'Iron(II) oxide', 'FeO', 5745, 1650, null, 5.5, 0, 0, '#4a4a50', 'e'],
+    ['tio2', 'ثاني أكسيد التيتانيوم (روتيل)', 'Titanium dioxide', 'TiO2', 4230, 2116, 3245, 6.5, 0, 0, '#f4f4f6'],
+    ['mgo', 'أكسيد الماغنسيوم', 'Magnesium oxide', 'MgO', 3580, 3125, 3873, 5.5, 0, 0, '#f2f2ee'],
+    ['zno', 'أكسيد الزنك', 'Zinc oxide', 'ZnO', 5606, 2248, null, 4.5, 0, 0, '#f6f2e6'],
+    ['cuo', 'أكسيد النحاس الثنائي', 'Copper(II) oxide', 'CuO', 6315, 1599, null, 3.5, 0, 0, '#2b2b30'],
+    ['cu2o', 'أكسيد النحاسوز', 'Copper(I) oxide', 'Cu2O', 6000, 1508, null, 3.5, 0, 0, '#8c3a26'],
+    ['pbo', 'أكسيد الرصاص', 'Lead(II) oxide', 'PbO', 9530, 1163, null, 2, 0, 0, '#c8b45a'],
+    ['agno3', 'نترات الفضة', 'Silver nitrate', 'AgNO3', 4350, 485, null, 2, 0, 0, '#f2f2ee'],
+    ['agcl', 'كلوريد الفضة', 'Silver chloride', 'AgCl', 5560, 728, 1823, 2.5, 0, 0, '#f6f6f2'],
+    ['cuso4', 'كبريتات النحاس اللامائية', 'Copper(II) sulfate', 'CuSO4', 3603, 833, null, 2.5, 0, 0, '#e4e8ee'],
+    ['cuso45h2o', 'كبريتات النحاس المائية', 'Copper(II) sulfate pentahydrate', 'CuSO4H10O5', 2286, 383, null, 2.5, 0, 0, '#2f6fd0'],
+    ['feso4', 'كبريتات الحديدوز', 'Iron(II) sulfate', 'FeSO4', 3895, 923, null, 2.5, 0, 0, '#8fa8a0', 'e'],
+    ['znso4', 'كبريتات الزنك', 'Zinc sulfate', 'ZnSO4', 3540, 953, null, 2.5, 0, 0, '#f0f0ea'],
+    ['na2so4', 'كبريتات الصوديوم', 'Sodium sulfate', 'Na2SO4', 2664, 1157, null, 2.5, 0, 0, '#f4f4ee'],
+    ['caso4', 'كبريتات الكالسيوم (جبس لا مائي)', 'Calcium sulfate', 'CaSO4', 2960, 1723, null, 3.5, 0, 0, '#f2f0e8'],
+    ['gypsum', 'جبس (ثنائي الهيدرات)', 'Gypsum', 'CaSO4H4O2', 2310, 393, null, 2, 10, 2, '#f4f2ec'],
+    ['baso4', 'كبريتات الباريوم', 'Barium sulfate', 'BaSO4', 4480, 1853, null, 3.5, 0, 0, '#f6f6f2'],
+    ['kno3', 'نترات البوتاسيوم (ملح بارود)', 'Potassium nitrate', 'KNO3', 2010, 607, null, 2, 0, 0, '#f4f4ee'],
+    ['nano3', 'نترات الصوديوم', 'Sodium nitrate', 'NaNO3', 2260, 581, null, 2, 0, 0, '#f4f4f0'],
+    ['nh4no3', 'نترات الأمونيوم', 'Ammonium nitrate', 'N2H4O3', 1720, 443, null, 2, 0, 0, '#f6f6f2'],
+    ['nh4cl', 'كلوريد الأمونيوم', 'Ammonium chloride', 'NH4Cl', 1530, 611, null, 2, 0, 0, '#f6f6f2'],
+    ['hcl37', 'حمض الهيدروكلوريك (37%)', 'Hydrochloric acid 37%', 'HCl', 1180, 221, 383, null, 0, 0, '#eef4f0'],
+    ['h2so4', 'حمض الكبريتيك', 'Sulfuric acid', 'H2SO4', 1840, 283, 610, null, 0, 0, '#e8e2c8'],
+    ['hno3', 'حمض النيتريك', 'Nitric acid', 'HNO3', 1510, 231, 356, null, 0, 0, '#f0eed8'],
+    ['h3po4', 'حمض الفوسفوريك', 'Phosphoric acid', 'H3PO4', 1880, 315, null, null, 0, 0, '#f2f0e4'],
+    ['acetic', 'حمض الأسيتيك (خل)', 'Acetic acid', 'C2H4O2', 1049, 290, 391, null, 0, 0, '#f0f2ea'],
+    ['methanol', 'ميثانول', 'Methanol', 'CH4O', 792, 176, 338, null, 0, 0, '#e8f0f4'],
+    ['benzene', 'بنزين (وقود كيميائي)', 'Benzene', 'C6H6', 876, 279, 353, null, 0, 0, '#e4e8ee'],
+    ['glucose', 'جلوكوز', 'Glucose', 'C6H12O6', 1540, 419, null, null, 0, 0, '#f6f4ec'],
+    ['sucrose', 'سكروز (سكر المائدة)', 'Sucrose', 'C12H22O11', 1590, 459, null, null, 0, 0, '#f8f6f0'],
+    ['propane', 'پروپان (غاز مسال)', 'Propane', 'C3H8', 493, 85, 231, null, 0, 0, '#eef0e8', 'e'],
+    ['methane', 'ميثان (غاز طبيعي مسال)', 'Methane', 'CH4', 423, 91, 112, null, 0, 0, '#eef2ea', 'e'],
+    ['ammonia', 'أمونيا (سائل)', 'Ammonia', 'NH3', 682, 195, 240, null, 0, 0, '#e8f2f6'],
+    ['co2s', 'ثاني أكسيد الكربون (جاف)', 'Dry ice', 'CO2', 1562, 195, 195, null, 0, 0, '#f0f4f6'],
+    ['kmno4', 'برمنجنات البوتاسيوم', 'Potassium permanganate', 'KMnO4', 2703, 513, null, 3, 0, 0, '#4a1f6b'],
+    ['i2', 'يود', 'Iodine', 'I2', 4933, 387, 457, 2, 0, 0, '#3a2a4a'],
+    ['s8', 'كبريت', 'Sulfur', 'S8', 2070, 388, 718, 2, 0, 0, '#e8d43a'],
+    ['p4', 'فوسفور أبيض', 'White phosphorus', 'P4', 1823, 317, 554, null, 0, 0, '#f0e8c8'],
+    ['mgcl2', 'كلوريد الماغنسيوم', 'Magnesium chloride', 'MgCl2', 2320, 987, 1685, 2.5, 0, 0, '#f2f2ee'],
+    ['cacl2', 'كلوريد الكالسيوم', 'Calcium chloride', 'CaCl2', 2150, 1045, 2200, 2.5, 0, 0, '#f4f4f0'],
+    ['fecl3', 'كلوريد الحديديك', 'Iron(III) chloride', 'FeCl3', 2900, 579, 588, 2, 0, 0, '#3a2a22'],
+    ['alcl3', 'كلوريد الألومنيوم', 'Aluminium chloride', 'AlCl3', 2480, 465, 453, 2, 0, 0, '#f2f2ee'],
+    ['zncl2', 'كلوريد الزنك', 'Zinc chloride', 'ZnCl2', 2907, 563, 1005, 2.5, 0, 0, '#f4f4f0'],
+    ['cucl2', 'كلوريد النحاس', 'Copper(II) chloride', 'CuCl2', 3390, 771, null, 2.5, 0, 0, '#4a7a6a'],
+    ['pbno32', 'نترات الرصاص', 'Lead(II) nitrate', 'N2O6Pb', 4530, 743, null, 2, 0, 0, '#f4f4f0'],
+    ['bacl2', 'كلوريد الباريوم', 'Barium chloride', 'BaCl2', 3856, 1235, 1833, 2.5, 0, 0, '#f4f4f0'],
+    ['k2co3', 'كربونات البوتاسيوم', 'Potassium carbonate', 'K2CO3', 2428, 1174, null, 2.5, 0, 0, '#f4f4ee'],
+    ['na2s', 'كبريتيد الصوديوم', 'Sodium sulfide', 'Na2S', 1856, 1449, null, 2, 0, 0, '#e8e4c8'],
+    ['fes2', 'بيريت (ذهب المجانين)', 'Pyrite', 'FeS2', 5010, 1473, null, 6.5, 0, 0, '#c8a83a'],
+    ['cac2', 'كربيد الكالسيوم', 'Calcium carbide', 'CaC2', 2220, 2433, null, 3, 0, 0, '#8a8a86'],
+    ['sic', 'كربيد السيليكون (كربورندم)', 'Silicon carbide', 'SiC', 3210, 3003, null, 9.5, 2000, 350, '#5a6a5a'],
+    ['wc', 'كربيد التنجستن', 'Tungsten carbide', 'WC', 15800, 3143, null, 9, 4000, 500, '#6a6a70'],
+    ['bn', 'نيتريد البورون (مكعبي)', 'Boron nitride (cubic)', 'BN', 2100, 3243, null, 9.5, 3000, 400, '#e8e8ea', 'e'],
+    ['diamond', 'ألماس', 'Diamond', 'C', 3510, 3823, null, 10, 6000, 1200, '#eaf6ff'],
+    ['graphite', 'جرافيت', 'Graphite', 'C', 2260, 3915, null, 1.5, 100, 20, '#2b2b30'],
+    ['kaolin', 'كاولين (طين صيني)', 'Kaolinite', 'Al2H4O9Si2', 2600, 1933, null, 2.5, 0, 0, '#f0eee8', 'e'],
+    ['clinker', 'كلينكر أسمنت', 'Cement clinker', null, 3150, 1773, null, 6, 0, 0, '#8a8a86', 'e'],
+    ['alum', 'شبة (كبريتات ألومنيوم بوتاسيوم)', 'Alum', 'AlKSO8', 1750, 366, null, 2.5, 0, 0, '#f4f4f2', 'e'],
+    ['zns', 'كبريتيد الزنك', 'Zinc sulfide', 'ZnS', 4090, 1973, null, 3.5, 0, 0, '#e8e4d0', 'e'],
+    ['pbs', 'كبريتيد الرصاص (جالينا)', 'Galena', 'PbS', 7600, 1385, null, 2.5, 0, 0, '#7a7a86'],
+    ['sio', 'أكسيد السيليكون الثنائي', 'Silicon monoxide', 'SiO', 2130, 1973, null, 5, 0, 0, '#5a5a60', 'e'],
+    ['li2co3', 'كربونات الليثيوم', 'Lithium carbonate', 'Li2CO3', 2110, 996, null, 2.5, 0, 0, '#f6f6f2'],
+    ['lioh', 'هيدروكسيد الليثيوم', 'Lithium hydroxide', 'LiOH', 1460, 744, 1350, 2.5, 0, 0, '#f6f6f2', 'e'],
+    ['nh3aq', 'محلول نشادر', 'Ammonia solution', 'H5NO', 900, 240, 311, null, 0, 0, '#eef2f4', 'e'],
+    ['bleach', 'هيبوكلوريت الصوديوم (كلور)', 'Sodium hypochlorite', 'ClNaO', 1110, 291, 391, null, 0, 0, '#eaf4ee', 'e'],
+    ['h2o2', 'ماء الأكسجين (30%)', 'Hydrogen peroxide 30%', 'H2O2', 1110, 272, 423, null, 0, 0, '#eef4f6', 'e'],
+    ['ozone', 'أوزون (سائل)', 'Ozone (liquid)', 'O3', 1354, 81, 161, null, 0, 0, '#c8d8f0', 'e'],
+    ['silver_metal', 'نترات الفضة المائية', 'Silver nitrate solution', null, 1200, 265, 373, null, 0, 0, '#f0f0ec', 'e?']
+  ];
+
+  /* ---------- معادن وصخور ---------- */
+  var ROCKS = [
+    ['granite', 'جرانيت', 'Granite', null, 2700, 1473, null, 6.5, 200, 15, '#9a8f86'],
+    ['basalt', 'بازلت', 'Basalt', null, 3000, 1473, null, 6, 250, 20, '#4a4a50'],
+    ['limestone', 'حجر جيري', 'Limestone', 'CaCO3', 2600, 1173, null, 3, 100, 10, '#d8d4c4'],
+    ['sandstone', 'حجر رملي', 'Sandstone', null, 2300, 1773, null, 6.5, 60, 8, '#c8b48a'],
+    ['marble', 'رخام', 'Marble', 'CaCO3', 2700, 1173, null, 3.5, 120, 12, '#e8e6e0'],
+    ['shale', 'طفلة (شيل)', 'Shale', null, 2400, 1773, null, 3, 50, 6, '#6a6a6a'],
+    ['slate', 'أردواز', 'Slate', null, 2800, 1773, null, 4, 130, 15, '#4a5058'],
+    ['quartzite', 'كوارتزيت', 'Quartzite', 'SiO2', 2650, 1986, null, 7, 200, 18, '#dcdce0'],
+    ['dolomite', 'دولوميت', 'Dolomite', 'CaMgC2O6', 2850, 1173, null, 4, 120, 10, '#d8d0bc'],
+    ['obsidian', 'أوبسيديان (زجاج بركاني)', 'Obsidian', 'SiO2', 2400, 1273, null, 5.5, 0, 0, '#2b2b33'],
+    ['pumice', 'خفاف', 'Pumice', 'SiO2', 600, 1473, null, 6, 10, 2, '#b8b4ac'],
+    ['chalk', 'طباشير', 'Chalk', 'CaCO3', 2200, 1173, null, 2, 30, 3, '#f0eee6'],
+    ['gneiss', 'نايس', 'Gneiss', null, 2700, 1773, null, 6.5, 180, 15, '#8a8480'],
+    ['gabbro', 'جابرو', 'Gabbro', null, 3000, 1473, null, 6.5, 220, 18, '#40404a'],
+    ['rhyolite', 'ريوليت', 'Rhyolite', null, 2500, 1473, null, 6, 150, 12, '#b0a8a0'],
+    ['tuff', 'طفة بركانية', 'Tuff', null, 1600, 1473, null, 4, 30, 4, '#c8c0b0'],
+    ['coal', 'فحم حجري', 'Coal', 'C', 1300, 723, null, 2, 20, 3, '#26262a', 'e'],
+    ['peat', 'خث', 'Peat', null, 800, 573, null, null, 5, 1, '#3a2e22', 'e'],
+    ['saltrock', 'ملح صخري', 'Rock salt', 'NaCl', 2165, 1074, null, 2.5, 20, 2, '#f2f0e4'],
+    ['mica', 'ميكا (مسكوفيت)', 'Mica', 'Al3H2KO12Si3', 2800, 1173, null, 2.5, 60, 8, '#c8b88a', 'e'],
+    ['feldspar', 'فلسبار', 'Feldspar', 'AlKSi3O8', 2560, 1393, null, 6, 120, 10, '#e0d8c8', 'e'],
+    ['clay', 'طين', 'Clay', null, 1750, 873, null, 2.5, 10, 2, '#8a7a68', 'e'],
+    ['sand', 'رمل', 'Sand', 'SiO2', 1600, 1986, null, 7, 0, 0, '#d8c8a0', 'e'],
+    ['gravel', 'حصى', 'Gravel', 'SiO2', 1700, 1986, null, 7, 0, 0, '#b8b0a0', 'e'],
+    ['mudstone', 'حجر طيني', 'Mudstone', null, 2500, 1773, null, 3, 40, 5, '#7a7068', 'e'],
+    ['magnetite_ore', 'خام الحديد (ماجنتيت)', 'Iron ore (magnetite)', 'Fe3O4', 5170, 1870, null, 5.5, 0, 0, '#33333c'],
+    ['bauxite', 'بوكسيت', 'Bauxite', 'Al2H2O4', 2500, 1773, null, 4, 20, 3, '#b08a6a', 'e'],
+    ['gypsum_rock', 'صخر جبسي', 'Gypsum rock', 'CaSO4H4O2', 2300, 393, null, 2, 15, 3, '#eeeae0'],
+    ['laterite', 'لاتيريت', 'Laterite', null, 2000, 873, null, 4, 25, 3, '#a05a3a', 'e'],
+    ['peridotite', 'بيريدوتيت', 'Peridotite', null, 3300, 1473, null, 6.5, 200, 15, '#3a4a3a', 'e']
+  ];
+
+  /* ---------- مواد بناء ---------- */
+  var BUILD = [
+    ['concrete', 'خرسانة (C25)', 'Concrete', null, 2400, null, null, null, 25, 2.5, '#b0aea8'],
+    ['concrete40', 'خرسانة (C40)', 'Concrete C40', null, 2450, null, null, null, 40, 3.5, '#a8a6a0', 'e'],
+    ['rcc', 'خرسانة مسلحة', 'Reinforced concrete', null, 2500, null, null, null, 30, 120, '#9a9892', 'e'],
+    ['brick', 'طوب طيني محروق', 'Brick', null, 1900, 1473, null, 3, 20, 2, '#9a4a32'],
+    ['mortar', 'مونة أسمنتية', 'Cement mortar', null, 2000, null, null, null, 15, 1.5, '#b8b6b0', 'e'],
+    ['plaster', 'جبس بناء (محارة)', 'Plaster', 'CaSO4H4O2', 1300, 393, null, 2, 6, 1, '#f0eee8', 'e'],
+    ['glass', 'زجاج (سيليكا صودية)', 'Soda-lime glass', 'SiO2', 2500, 973, null, 5.5, 100, 50, '#cfe4ee', 'e'],
+    ['tempered', 'زجاج مقسّى', 'Tempered glass', 'SiO2', 2500, 973, null, 5.5, 170, 120, '#d8ecf4', 'e'],
+    ['asphalt', 'أسفلت', 'Asphalt', null, 2300, null, null, null, 5, 1, '#2b2b2e', 'e'],
+    ['plywood', 'خشب أبلكاش', 'Plywood', null, 600, null, null, null, 40, 30, '#c8a878', 'e'],
+    ['mdf', 'خشب MDF', 'MDF board', null, 750, null, null, null, 25, 15, '#b89a70', 'e'],
+    ['gypsumboard', 'ألواح جبس', 'Gypsum board', 'CaSO4H4O2', 800, 393, null, 2, 4, 1, '#f2f0ea', 'e'],
+    ['adobe', 'طوب لبن (نيء)', 'Adobe', null, 1600, null, null, null, 8, 1, '#b09878', 'e'],
+    ['foamglass', 'فوم جلاس', 'Foam glass', 'SiO2', 200, 973, null, 5, 1, 0.5, '#b8c8c8', 'e'],
+    ['mineralwool', 'صوف صخري (عزل)', 'Mineral wool', null, 100, 1273, null, null, 0, 0, '#c8b878', 'e'],
+    ['eps', 'فوم پوليسترين (عزل)', 'EPS foam', 'C8H8', 30, 373, null, null, 0.2, 0.2, '#f4f4f4', 'e'],
+    ['xps', 'فوم پوليسترين مقسّى', 'XPS foam', 'C8H8', 40, 373, null, null, 0.4, 0.3, '#e8eef0', 'e'],
+    ['ceramic', 'سيراميك (بلاط)', 'Ceramic tile', null, 2400, 1473, null, 6, 150, 30, '#d0c8b8', 'e'],
+    ['porcelain', 'بورسلين', 'Porcelain', null, 2400, 1773, null, 7, 300, 60, '#f2f0ea', 'e'],
+    ['terrazzo', 'تيرازو', null, null, 2400, null, null, null, 35, 3, '#c8c4b8', 'e'],
+    ['grout', 'ترويبة (جراوت)', null, null, 1900, null, null, null, 20, 2, '#b8b4ac', 'e'],
+    ['drywall_screw', 'برغي جبس (فولاذ)', null, 'Fe', 7850, 1811, null, 5, 0, 400, '#9aa7b6', 'e'],
+    ['rebar', 'حديد تسليح (B420)', null, 'Fe', 7850, 1811, null, 5, 0, 500, '#8a7a6a', 'e']
+  ];
+
+  /* ---------- پوليمرات ---------- */
+  var POLYMERS = [
+    ['pe', 'پولي إيثيلين (PE)', 'Polyethylene', '(C2H4)n', 950, 403, null, null, 25, 25, '#f0f0ea', 'e'],
+    ['hdpe', 'پولي إيثيلين عالي الكثافة', 'HDPE', '(C2H4)n', 960, 403, null, null, 30, 30, '#eef0ea', 'e'],
+    ['pp', 'پولي پروپيلين (PP)', 'Polypropylene', '(C3H6)n', 905, 438, null, null, 35, 33, '#eef0ee', 'e'],
+    ['pvc', 'پولي فينيل كلوريد (PVC)', 'PVC', '(C2H3Cl)n', 1400, 453, null, null, 55, 50, '#dcdcd4', 'e'],
+    ['ps', 'پولي ستيرين (PS)', 'Polystyrene', '(C8H8)n', 1050, 513, null, null, 45, 40, '#f2f2ee', 'e'],
+    ['pet', 'پولي إيثيلين تيريفتالات (PET)', 'PET', '(C10H8O4)n', 1380, 533, null, null, 80, 70, '#e8f0f0', 'e'],
+    ['pc', 'پولي كربونات (PC)', 'Polycarbonate', '(C16H14O3)n', 1200, 498, null, null, 65, 62, '#e4ecef', 'e'],
+    ['pmma', 'أكريليك (PMMA)', 'Acrylic (PMMA)', '(C5H8O2)n', 1180, 433, null, null, 70, 65, '#e8f2f4', 'e'],
+    ['nylon6', 'نايلون 6', 'Nylon 6', '(C6H11NO)n', 1140, 493, null, null, 80, 75, '#f0ece2', 'e'],
+    ['nylon66', 'نايلون 6,6', 'Nylon 66', '(C12H22N2O2)n', 1140, 538, null, null, 85, 80, '#f0ece4', 'e'],
+    ['ptfe', 'تفلون (PTFE)', 'PTFE', '(C2F4)n', 2200, 600, null, null, 25, 25, '#f4f4f2', 'e'],
+    ['abs', 'ABS', 'ABS plastic', '(C8H8)n', 1050, 378, null, null, 45, 40, '#e8e8e2', 'e'],
+    ['epoxy', 'إيبوكسي', 'Epoxy resin', null, 1150, null, null, null, 80, 60, '#d8c8a8', 'e'],
+    ['rubber', 'مطاط طبيعي', 'Natural rubber', '(C5H8)n', 920, null, null, null, 25, 20, '#3a3a38', 'e'],
+    ['silicone', 'سيليكون مطاطي', 'Silicone rubber', null, 1100, null, null, null, 10, 8, '#c8c8c4', 'e'],
+    ['pu', 'پولي يوريثان (رغوة صلبة)', 'Rigid PU foam', null, 40, null, null, null, 0.3, 0.2, '#e0d0b0', 'e'],
+    ['kevlar', 'كيفلار', 'Kevlar', null, 1440, null, null, null, 3000, 2900, '#d8b83a', 'e'],
+    ['carbonfiber', 'ألياف كربون (مركّب)', 'Carbon fiber composite', 'C', 1600, null, null, null, 600, 900, '#2b2b30', 'e'],
+    ['gfrp', 'ألياف زجاج (مركّب)', 'Glass fiber composite', 'SiO2', 1900, null, null, null, 300, 250, '#c8d8d0', 'e'],
+    ['pla', 'PLA (طباعة 3D)', 'PLA', '(C3H4O2)n', 1240, 443, null, null, 50, 45, '#e8f0e8', 'e'],
+    ['pom', 'POM (دلرين)', 'POM (acetal)', '(CH2O)n', 1410, 448, null, null, 70, 65, '#f0f0ec', 'e'],
+    ['peek', 'PEEK', 'PEEK', null, 1320, 616, null, null, 100, 95, '#e0d8c0', 'e'],
+    ['pva', 'پولي فينيل أسيتات (غراء خشب)', 'PVA glue', '(C4H6O2)n', 1200, null, null, null, 20, 15, '#f2f2ec', 'e'],
+    ['silicone_resin', 'راتنج سيليكون', 'Silicone resin', null, 1100, null, null, null, 30, 25, '#d0d0cc', 'e'],
+    ['aerogel', 'إيروجل (سيليكا)', 'Silica aerogel', 'SiO2', 100, 1473, null, null, 0.1, 0.1, '#dceaf0', 'e'],
+    ['ps_foam', 'فوم پولي ستيرين', 'Styrofoam', '(C8H8)n', 50, 513, null, null, 0.3, 0.3, '#f4f4f4', 'e']
+  ];
+
+  /* ---------- سبائك ---------- */
+  var ALLOYS = [
+    ['mild_steel', 'فولاذ كربوني', 'Mild steel', 'Fe', 7850, 1811, null, 5, 0, 400, '#9aa7b6', 'e'],
+    ['hss', 'فولاذ عالي المقاومة', 'High-strength steel', 'Fe', 7850, 1811, null, 5.5, 0, 1200, '#8a97a6', 'e'],
+    ['spring_steel', 'فولاذ سوست', 'Spring steel', 'Fe', 7850, 1811, null, 5.5, 0, 1500, '#8a97a6', 'e'],
+    ['tool_steel', 'فولاذ أدوات (D2)', 'Tool steel D2', 'Fe', 7700, 1690, null, 6, 0, 1800, '#7a8796', 'e'],
+    ['ss304', 'ستانلس 304', 'Stainless 304', 'Fe', 8000, 1673, null, 5.5, 0, 515, '#b8c2cc', 'e'],
+    ['ss316', 'ستانلس 316', 'Stainless 316', 'Fe', 8000, 1653, null, 5.5, 0, 580, '#b8c2cc', 'e'],
+    ['duplex', 'ستانلس دوبلكس', 'Duplex stainless', 'Fe', 7800, 1723, null, 6, 0, 620, '#b0bac4', 'e'],
+    ['cast_iron', 'حديد زهر رمادي', 'Grey cast iron', 'Fe', 7200, 1423, null, 5, 800, 150, '#6b7480', 'e'],
+    ['ductile', 'حديد زهر مطيلي', 'Ductile iron', 'Fe', 7100, 1423, null, 5, 0, 420, '#707a86', 'e'],
+    ['al6061', 'ألومنيوم 6061', 'Aluminium 6061', 'Al', 2700, 855, null, 3, 0, 310, '#c9d3dc', 'e'],
+    ['al7075', 'ألومنيوم 7075', 'Aluminium 7075', 'Al', 2810, 908, null, 3, 0, 570, '#c2ccd6', 'e'],
+    ['duralumin', 'دورالومين', 'Duralumin', 'Al', 2800, 913, null, 3, 0, 450, '#c4ced8', 'e'],
+    ['ti6al4v', 'تيتانيوم Ti-6Al-4V', 'Ti-6Al-4V', 'Ti', 4430, 1933, null, 6, 0, 950, '#8e9aa6', 'e'],
+    ['inconel718', 'إنكونيل 718', 'Inconel 718', 'Ni', 8190, 1609, null, 6.5, 0, 1240, '#9fa8a2', 'e'],
+    ['brass_cart', 'نحاس أصفر (خرطوش)', 'Cartridge brass', 'Cu', 8530, 1188, null, 3.5, 0, 350, '#c8a24a', 'e'],
+    ['bronze_ph', 'برونز فوسفوري', 'Phosphor bronze', 'Cu', 8800, 1273, null, 4, 0, 450, '#a8763e', 'e'],
+    ['cupronickel', 'نحاس نيكل', 'Cupronickel', 'Cu', 8940, 1453, null, 4, 0, 350, '#c0b8a8', 'e'],
+    ['zamak', 'زاماك (زنك مصبوب)', 'Zamak', 'Zn', 6600, 660, null, 3, 0, 280, '#a7b0b8', 'e'],
+    ['solder', 'سبيكة لحام (SAC305)', 'Solder SAC305', 'Sn', 7400, 490, null, 2, 0, 50, '#b9c0c6', 'e'],
+    ['pewter', 'بيوتر', 'Pewter', 'Sn', 7300, 470, null, 1.5, 0, 40, '#b0b8bc', 'e'],
+    ['monel', 'مونيل', 'Monel', 'Ni', 8440, 1608, null, 5.5, 0, 550, '#9aa4a0', 'e'],
+    ['nitinol', 'نيتينول (ذاكرة شكل)', 'Nitinol', 'Ni', 6450, 1583, null, 5, 0, 900, '#a8b0b4', 'e'],
+    ['tungsten_alloy', 'سبيكة تنجستن ثقيلة', 'Tungsten heavy alloy', 'W', 17000, 3273, null, 7, 0, 800, '#5f6672', 'e'],
+    ['magnesium_az31', 'ماغنسيوم AZ31', 'Magnesium AZ31', 'Mg', 1770, 903, null, 3, 0, 260, '#b3b9bd', 'e']
+  ];
+
+  function build(rows, cat) {
+    return rows.map(function (r) {
+      var flags = r[11] || '';
+      return {
+        id: r[0], ar: r[1], en: r[2], cat: cat,
+        formula: r[3] || null, rho: r[4], melt: r[5], boil: r[6], mohs: r[7],
+        sigmaC: r[8], sigmaT: r[9], color: r[10],
+        M: r[3] ? molarMass(r[3]) : null,
+        est: flags.indexOf('e') >= 0,
+        noData: flags.indexOf('?') >= 0
+      };
+    });
+  }
+
+  var VAULT = []
+    .concat(build(COMPOUNDS, 'مركبات'))
+    .concat(build(ROCKS, 'صخور ومعادن'))
+    .concat(build(BUILD, 'مواد بناء'))
+    .concat(build(POLYMERS, 'پوليمرات'))
+    .concat(build(ALLOYS, 'سبائك'));
+
+  var CATS = ['مركبات', 'صخور ومعادن', 'مواد بناء', 'پوليمرات', 'سبائك'];
+
+  function search(q, cat) {
+    q = (q || '').trim().toLowerCase();
+    return VAULT.filter(function (m) {
+      if (cat && cat !== 'all' && m.cat !== cat) return false;
+      if (!q) return true;
+      return (m.ar + ' ' + m.en + ' ' + (m.formula || '') + ' ' + m.id).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+
+  U.Vault = { ITEMS: VAULT, CATS: CATS, search: search, molarMass: molarMass };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ============================================================
    مِعمل الكون — فيزياء الأعطال الكهربائية
    تسخين السلك بالتيار (P = I²R) + فقد حرارة بالحمل الطبيعي،
    ومنه: درجة حرارة السلك مع الزمن، ومتى يصهر العزل، ومتى يشتعل.
@@ -4861,6 +5147,87 @@
   }
   window.addEventListener('resize', function () { setTimeout(run, 120); });
   run();
+})();
+
+</script>
+<script>
+/* ============================================================
+   مِعمل الكون — واجهة الخزنة الكبيرة (مركبات/صخور/بناء/پوليمرات/سبائك)
+   ============================================================ */
+(function () {
+  'use strict';
+  var U = window.UL, V = U.Vault;
+  if (!V) return;
+  var $ = function (s) { return document.querySelector(s); };
+  var fmt = window.LAB.fmt;
+  var q = '', cat = 'all';
+
+  function val(v, unit, dec) {
+    if (v == null) return '<span class="vmiss">غير متاح</span>';
+    return fmt(v, dec == null ? 0 : dec) + ' ' + unit;
+  }
+  function tempK(k) {
+    if (k == null) return '<span class="vmiss">غير متاح</span>';
+    var c = Math.round(k - 273.15);
+    if (c === 0) c = 0;
+    return fmt(c, 0) + ' °م';
+  }
+  function strength(v) {
+    if (v == null || v === 0) return '<span class="vmiss">غير متاح</span>';
+    return fmt(v, 0) + ' MPa';
+  }
+
+  function card(m) {
+    var sub = [];
+    if (m.formula) sub.push(m.formula);
+    if (m.M) sub.push('M = ' + fmt(m.M, 2) + ' g/mol');
+    var h = '<div class="vcard" style="border-right-color:' + m.color + '">' +
+      '<div class="vhead"><b>' + m.ar + '</b>' +
+      (m.est ? '<span class="badge w">تقديري</span>' : '') +
+      '<span class="badge">' + m.cat + '</span></div>' +
+      '<div class="vsub">' + (m.en || '') + (sub.length ? ' · ' + sub.join(' · ') : '') + '</div>' +
+      '<div class="vgrid">' +
+      '<span>الكثافة</span><span>' + val(m.rho, 'kg/m³', 0) + '</span>' +
+      '<span>الانصهار</span><span>' + tempK(m.melt) + '</span>' +
+      '<span>الغليان</span><span>' + tempK(m.boil) + '</span>' +
+      '<span>صلادة موس</span><span>' + val(m.mohs, '', 1) + '</span>' +
+      '<span>مقاومة الضغط</span><span>' + strength(m.sigmaC) + '</span>' +
+      '<span>مقاومة الشد</span><span>' + strength(m.sigmaT) + '</span>' +
+      '</div></div>';
+    return h;
+  }
+
+  function render() {
+    var list = V.search(q, cat);
+    var box = $('#vault-list');
+    if (!box) return;
+    var h = '<div class="note" style="margin:6px 0 10px">' + fmt(list.length, 0) + ' مادة من ' +
+      fmt(V.ITEMS.length, 0) + ' في الخزنة · ' + V.CATS.length + ' تصنيف</div>';
+    h += list.slice(0, 120).map(card).join('');
+    if (list.length > 120) {
+      h += '<div class="note" style="margin-top:8px">بيظهر أول 120 نتيجة — ضيّق البحث أو اختار تصنيف.</div>';
+    }
+    if (!list.length) h += '<div class="note">مفيش مادة بالاسم ده. جرّب كلمة تانية (مثال: جرانيت، نايلون، NaCl).</div>';
+    box.innerHTML = h;
+  }
+
+  var qEl = $('#vault-q');
+  if (!qEl) return;
+  qEl.addEventListener('input', function () { q = this.value; render(); });
+  var chips = $('#vault-cats');
+  var all = [{ k: 'all', n: 'الكل' }].concat(V.CATS.map(function (c) { return { k: c, n: c }; }));
+  chips.innerHTML = all.map(function (c) {
+    return '<button class="cs-chip' + (c.k === 'all' ? ' on' : '') + '" data-cat="' + c.k + '">' + c.n + '</button>';
+  }).join('');
+  chips.querySelectorAll('[data-cat]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cat = b.getAttribute('data-cat');
+      chips.querySelectorAll('[data-cat]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      window.LabAudio.blip();
+      render();
+    });
+  });
+  render();
 })();
 
 </script>
