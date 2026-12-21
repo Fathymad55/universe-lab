@@ -115,6 +115,7 @@
   <nav class="tabs" id="tabs">
     <button class="tab-btn active" data-tab="lab">🔬 المعمل الفيزيائي</button>
     <button class="tab-btn" data-tab="chem">🧪 مختبر التفاعلات</button>
+    <button class="tab-btn" data-tab="press">🔩 مكبس هيدروليكي</button>
     <button class="tab-btn" data-tab="crash">🚗 تصادم مركبات</button>
     <button class="tab-btn" data-tab="view3d">🧊 عرض 3D</button>
     <button class="tab-btn" data-tab="electro">⚡ كهربا وحالات المادة</button>
@@ -232,6 +233,29 @@
 
 
 
+
+
+  <!-- ============ المكبس الهيدروليكي ============ -->
+  <section class="tab" id="tab-press">
+    <div class="grid chem">
+      <div class="panel">
+        <h2>مكبس هيدروليكي</h2>
+        <label class="f">المادة تحت المكبس<select id="pr-mat"></select></label>
+        <div class="row">
+          <label class="f">القوة (طن)<input type="number" id="pr-force" value="50" step="5" min="0"></label>
+          <label class="f">مساحة التلامس (سم²)<input type="number" id="pr-area" value="100" step="10" min="0.1"></label>
+        </div>
+        <label class="f">مشوار المكبس (مم)<input type="number" id="pr-travel" value="5" step="1" min="0"></label>
+        <button class="b primary" id="pr-run" style="width:100%;margin-top:10px">🔩 اضغط</button>
+        <div class="note" style="margin-top:8px">الإجهاد = القوة ÷ المساحة، ومقارنته بحد الخضوع والمقاومة القصوى للمادة — نفس حساب أي مكبس حقيقي.</div>
+      </div>
+      <div class="panel">
+        <h2>النتيجة</h2>
+        <canvas id="pr-canvas" style="width:100%;height:150px;border-radius:12px;background:#0a1220"></canvas>
+        <div id="pr-out" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </section>
 
   <!-- ============ تصادم المركبات ============ -->
   <section class="tab" id="tab-crash">
@@ -2672,6 +2696,121 @@
 </script>
 <script>
 /* ============================================================
+   مِعمل الكون — المكبس الهيدروليكي
+   إجهاد = قوة / مساحة، ومقارنته بإجهاد الخضوع والمقاومة القصوى للمادة.
+   القيم من جداول هندسية منشورة (قيم نموذجية للفئة، تختلف بالسبيكة والمعالجة).
+   ============================================================ */
+(function (g) {
+  'use strict';
+  var U = (g.UL = g.UL || {});
+
+  var STRENGTH = {
+    steel: { yield: 250, ult: 400, brittle: false, note: 'فولاذ إنشائي S235' },
+    stainless: { yield: 205, ult: 515, brittle: false, note: 'ستانلس 316' },
+    iron: { yield: 200, ult: 400, brittle: false, note: 'حديد مطاوع' },
+    castiron: { yield: 550, ult: 1100, brittle: true, note: 'حديد زهر — قوي في الضغط وضعيف في الشد' },
+    aluminium: { yield: 276, ult: 310, brittle: false, note: 'ألومنيوم 6061-T6' },
+    copper: { yield: 70, ult: 220, brittle: false, note: 'نحاس مُلدّن' },
+    brass: { yield: 200, ult: 400, brittle: false, note: 'نحاس أصفر' },
+    bronze: { yield: 200, ult: 400, brittle: false, note: 'برونز' },
+    lead: { yield: 12, ult: 20, brittle: false, note: 'رصاص — لين جدًا' },
+    zinc: { yield: 100, ult: 200, brittle: false, note: 'زنك' },
+    tin: { yield: 15, ult: 30, brittle: false, note: 'قصدير' },
+    nickel: { yield: 150, ult: 400, brittle: false, note: 'نيكل' },
+    titanium: { yield: 830, ult: 900, brittle: false, note: 'تيتانيوم Ti-6Al-4V' },
+    tungsten: { yield: 550, ult: 1000, brittle: true, note: 'تنجستن' },
+    gold: { yield: 100, ult: 220, brittle: false, note: 'ذهب' },
+    silver: { yield: 80, ult: 170, brittle: false, note: 'فضة' },
+    platinum: { yield: 100, ult: 200, brittle: false, note: 'بلاتين' },
+    magnesium: { yield: 100, ult: 200, brittle: false, note: 'ماغنسيوم' },
+    uranium: { yield: 200, ult: 500, brittle: false, note: 'يورانيوم' },
+    mercury: { yield: 0.1, ult: 0.1, brittle: false, note: 'سائل — مفيش مقاومة ضغط' },
+    concrete: { yield: 25, ult: 30, brittle: true, note: 'خرسانة C25' },
+    brick: { yield: 15, ult: 20, brittle: true, note: 'طوب طيني' },
+    glass: { yield: 700, ult: 1000, brittle: true, note: 'زجاج — قوي في الضغط، بيتكسر بالشد' },
+    granite: { yield: 150, ult: 200, brittle: true, note: 'جرانيت' },
+    limestone: { yield: 80, ult: 110, brittle: true, note: 'حجر جيري' },
+    sandstone: { yield: 60, ult: 90, brittle: true, note: 'حجر رملي' },
+    marble: { yield: 90, ult: 120, brittle: true, note: 'رخام' },
+    basalt: { yield: 200, ult: 300, brittle: true, note: 'بازلت' },
+    chalk: { yield: 8, ult: 12, brittle: true, note: 'طباشير' },
+    porcelain: { yield: 400, ult: 600, brittle: true, note: 'بورسلين' },
+    ice: { yield: 5, ult: 10, brittle: true, note: 'جليد' },
+    oak: { yield: 45, ult: 55, brittle: true, note: 'خشب بلوط (ضغط موازي للألياف)' },
+    pine: { yield: 35, ult: 45, brittle: true, note: 'خشب صنوبر' },
+    balsa: { yield: 5, ult: 8, brittle: true, note: 'خشب بالسا' },
+    bamboo: { yield: 50, ult: 70, brittle: true, note: 'بامبو' },
+    cork: { yield: 1, ult: 2, brittle: false, note: 'فلين — بيتضغط ويرجع' },
+    rubber: { yield: 10, ult: 25, brittle: false, note: 'مطاط — بيتشوه ويرجع' },
+    silicone: { yield: 5, ult: 15, brittle: false, note: 'سيليكون' },
+    foam: { yield: 0.5, ult: 1.0, brittle: false, note: 'فوم' },
+    pet: { yield: 55, ult: 70, brittle: false, note: 'بلاستيك PET' },
+    pvc: { yield: 50, ult: 60, brittle: false, note: 'PVC صلب' },
+    polyethylene: { yield: 25, ult: 35, brittle: false, note: 'بولي إيثيلين' },
+    polystyrene: { yield: 40, ult: 50, brittle: true, note: 'بولي ستيرين' },
+    teflon: { yield: 20, ult: 30, brittle: false, note: 'تفلون' },
+    aerogel: { yield: 0.1, ult: 0.2, brittle: true, note: 'إيروجل' },
+    bone: { yield: 130, ult: 170, brittle: true, note: 'عظم (ضغط)' },
+    paper: { yield: 5, ult: 10, brittle: true, note: 'ورق (تقديري)' },
+    cardboard: { yield: 2, ult: 4, brittle: true, note: 'كرتون (تقديري)' },
+    cotton: { yield: 1, ult: 2, brittle: false, note: 'قطن (تقديري)' },
+    wool: { yield: 1, ult: 2, brittle: false, note: 'صوف (تقديري)' },
+    leather: { yield: 15, ult: 30, brittle: false, note: 'جلد (تقديري)' },
+    soil: { yield: 0.2, ult: 0.5, brittle: false, note: 'تراب' },
+    sand: { yield: 0.05, ult: 0.1, brittle: false, note: 'رمل — بيتزحزح مش بيتكسر' },
+    wetsand: { yield: 0.1, ult: 0.2, brittle: false, note: 'رمل مبلل' },
+    gravel: { yield: 0.1, ult: 0.2, brittle: false, note: 'حصى' },
+    clay: { yield: 0.5, ult: 1, brittle: false, note: 'طين' },
+    snow: { yield: 0.05, ult: 0.1, brittle: false, note: 'ثلج' },
+    asphalt: { yield: 3, ult: 5, brittle: false, note: 'أسفلت' },
+    body: { yield: 5, ult: 10, brittle: false, note: 'جسم إنسان (تقديري)' },
+    graphite: { yield: 50, ult: 100, brittle: true, note: 'جرافيت' },
+    silicon: { yield: 100, ult: 165, brittle: true, note: 'سيليكون بلوري' },
+    diamond: { yield: 2000, ult: 3000, brittle: true, note: 'ألماس — أقسى مادة طبيعية' },
+    sulfur: { yield: 5, ult: 10, brittle: true, note: 'كبريت' },
+    sodium: { yield: 0.2, ult: 0.5, brittle: false, note: 'صوديوم — لين جدًا' },
+    potassium: { yield: 0.1, ult: 0.3, brittle: false, note: 'بوتاسيوم' },
+    calcium: { yield: 50, ult: 100, brittle: false, note: 'كالسيوم' },
+    water: { yield: 0.001, ult: 0.001, brittle: false, note: 'سائل — بيتحرك مش بيتكسر' },
+    seawater: { yield: 0.001, ult: 0.001, brittle: false, note: 'سائل' },
+    ethanol: { yield: 0.001, ult: 0.001, brittle: false, note: 'سائل' },
+    glycerin: { yield: 0.001, ult: 0.001, brittle: false, note: 'سائل لزج' },
+    oliveoil: { yield: 0.001, ult: 0.001, brittle: false, note: 'سائل' },
+    honey: { yield: 0.001, ult: 0.001, brittle: false, note: 'سائل لزج' },
+    ln2: { yield: 0.001, ult: 0.001, brittle: false, note: 'سائل' },
+    lox: { yield: 0.001, ult: 0.001, brittle: false, note: 'سائل' },
+    lh2: { yield: 0.001, ult: 0.001, brittle: false, note: 'سائل' },
+    lhe: { yield: 0.001, ult: 0.001, brittle: false, note: 'سائل' },
+    pumice: { yield: 10, ult: 20, brittle: true, note: 'خفاف' }
+  };
+
+  function press(matId, forceN, areaM2, travelM) {
+    var st = STRENGTH[matId] || { yield: 100, ult: 200, brittle: false, note: 'قيمة عامة تقديرية' };
+    var stressMPa = (forceN / Math.max(areaM2, 1e-9)) / 1e6;
+    var state, cls, extra = '';
+    if (stressMPa < st.yield) { state = 'سليم — في نطاق المرونة'; cls = 'g'; }
+    else if (stressMPa < st.ult) { state = 'تشوّه لدن (بينضغط ومش بيرجع)'; cls = 'w'; }
+    else if (st.brittle) { state = 'تفتّت/تكسر مفاجئ'; cls = 'b'; }
+    else { state = 'انهيار كامل (فقد المقاومة)'; cls = 'b'; }
+    if (matId === 'water' || matId === 'seawater' || matId === 'ethanol' || matId === 'honey') {
+      extra = 'السائل بيتحرك جانبًا — الضغط بيتوزع على الجدران (قانون باسكال).';
+    }
+    var work = forceN * Math.max(0, travelM);
+    return {
+      stressMPa: stressMPa, forceN: forceN, areaM2: areaM2,
+      yieldMPa: st.yield, ultMPa: st.ult, brittle: st.brittle, note: st.note,
+      state: state, cls: cls, extra: extra,
+      ratioYield: stressMPa / st.yield, ratioUlt: stressMPa / st.ult,
+      workKJ: work / 1000
+    };
+  }
+
+  U.Press = { press: press, STRENGTH: STRENGTH };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ============================================================
    مِعمل الكون — فيزياء الأعطال الكهربائية
    تسخين السلك بالتيار (P = I²R) + فقد حرارة بالحمل الطبيعي،
    ومنه: درجة حرارة السلك مع الزمن، ومتى يصهر العزل، ومتى يشتعل.
@@ -3746,7 +3885,7 @@
 (function () {
   var q = new URLSearchParams(location.search);
   var hash = (location.hash || '').replace('#', '');
-  var map = { chem: 1, lab: 1, periodic: 1, materials: 1, refs: 1, electro: 1, view3d: 1, crash: 1 };
+  var map = { chem: 1, lab: 1, periodic: 1, materials: 1, refs: 1, electro: 1, view3d: 1, crash: 1, press: 1 };
   if (map[hash]) {
     var b = document.querySelector('.tab-btn[data-tab="' + hash + '"]');
     if (b) b.click();
@@ -4209,6 +4348,97 @@
   ['#cr-v1', '#cr-v2', '#cr-mode'].forEach(function (s) { $(s).addEventListener('change', run); });
   aSel.addEventListener('change', run);
   bSel.addEventListener('change', run);
+  run();
+})();
+
+</script>
+<script>
+/* ============================================================
+   مِعمل الكون — واجهة المكبس الهيدروليكي
+   ============================================================ */
+(function () {
+  'use strict';
+  var U = window.UL, PR = U.Press, D = U.DATA;
+  var $ = function (s) { return document.querySelector(s); };
+  var fmt = window.LAB.fmt;
+
+  var matSel = $('#pr-mat');
+  if (!matSel) return;
+  D.MATERIALS.forEach(function (m) {
+    if (!PR.STRENGTH[m.id]) return;
+    var o = document.createElement('option');
+    o.value = m.id;
+    o.textContent = m.ar + ' — خضوع ' + PR.STRENGTH[m.id].yield + ' MPa';
+    matSel.appendChild(o);
+  });
+  matSel.value = 'concrete';
+
+  function run() {
+    var forceT = +$('#pr-force').value || 0;
+    var forceN = forceT * 9806.65;
+    var areaCm2 = Math.max(0.01, +$('#pr-area').value || 1);
+    var areaM2 = areaCm2 / 10000;
+    var travelMm = Math.max(0, +$('#pr-travel').value || 0);
+    var r = PR.press(matSel.value, forceN, areaM2, travelMm / 1000);
+    var mat = D.MATERIALS.find(function (m) { return m.id === matSel.value; });
+    var h = '<div class="k">' +
+      '<span>القوة</span><span>' + fmt(forceT, 1) + ' طن · ' + fmt(forceN / 1000, 1) + ' kN</span>' +
+      '<span>مساحة التلامس</span><span>' + fmt(areaCm2, 2) + ' سم²</span>' +
+      '<span>الإجهاد على المادة</span><span>' + fmt(r.stressMPa, 2) + ' MPa</span>' +
+      '<span>إجهاد الخضوع</span><span>' + fmt(r.yieldMPa, 1) + ' MPa</span>' +
+      '<span>المقاومة القصوى</span><span>' + fmt(r.ultMPa, 1) + ' MPa</span>' +
+      '<span>الشغل المبذول</span><span>' + fmt(r.workKJ, 2) + ' kJ</span>' +
+      '</div>';
+    h += '<div class="badge ' + r.cls + '" style="display:inline-block;margin:8px 0">' + r.state + '</div>';
+    h += '<div class="note">' + r.note + (r.extra ? ' — ' + r.extra : '') + '</div>';
+    h += '<div class="note" style="margin-top:6px">الإجهاد = ' + fmt(r.stressMPa, 2) + ' MPa = ' +
+      fmt(r.ratioYield, 2) + '× حد الخضوع و' + fmt(r.ratioUlt, 2) + '× المقاومة القصوى.</div>';
+    h += '<div class="src" style="margin-top:6px">القيم نموذجية للفئة من جداول هندسية منشورة؛ تختلف بالسبيكة والمعالجة. النموذج ضغط أحادي المحور — الانبعاج والكسر الديناميكي مش محسوبين.</div>';
+    $('#pr-out').innerHTML = h;
+    var cv = document.getElementById('pr-canvas');
+    if (cv) draw(cv, r, mat);
+    if (r.cls === 'b') window.LabAudio.crackle(16, 0.9);
+    else if (r.cls === 'w') window.LabAudio.thud(0.7);
+    else window.LabAudio.blip();
+  }
+
+  function draw(cv, r, mat) {
+    var ctx = cv.getContext('2d');
+    cv.width = cv.clientWidth; cv.height = 150;
+    var w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#0a1220'; ctx.fillRect(0, 0, w, h);
+    // مكبس علوي
+    var crush = Math.min(1, r.stressMPa / Math.max(r.ultMPa, 0.001));
+    var baseY = h - 26;
+    var sampleH = 34 * (1 - 0.55 * crush);
+    var sampleW = Math.min(w * 0.5, 160);
+    var cx = w / 2;
+    ctx.fillStyle = '#93a4b8';
+    ctx.fillRect(cx - 70, 14, 140, 16);          // قضيب المكبس
+    ctx.fillStyle = '#b8c4d4';
+    ctx.fillRect(cx - 80, 30, 160, 10);          // رأس المكبس
+    ctx.fillStyle = mat ? mat.color : '#999';
+    ctx.fillRect(cx - sampleW / 2, baseY - sampleH, sampleW, sampleH);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+    ctx.strokeRect(cx - sampleW / 2, baseY - sampleH, sampleW, sampleH);
+    ctx.fillStyle = '#4a5a70';
+    ctx.fillRect(cx - 110, baseY, 220, 12);      // قاعدة
+    ctx.fillStyle = '#e8eefc'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'right';
+    ctx.fillText(fmt(r.stressMPa, 1) + ' MPa', w - 10, 22);
+    ctx.fillStyle = '#9fb0cc'; ctx.font = '11px system-ui';
+    ctx.fillText(fmt(r.ratioYield, 1) + '× الخضوع', w - 10, 38);
+    if (crush > 0.95) {
+      for (var i = 0; i < 18; i++) {
+        ctx.fillStyle = i % 2 ? '#ffd166' : '#ff8a3c';
+        ctx.fillRect(cx - sampleW / 2 + Math.random() * sampleW, baseY - sampleH + Math.random() * 10, 2.5, 2.5);
+      }
+    }
+  }
+
+  $('#pr-run').addEventListener('click', function () { window.LabAudio.init(); window.LabAudio.resume(); run(); });
+  ['#pr-force', '#pr-area', '#pr-travel'].forEach(function (s) { $(s).addEventListener('change', run); });
+  matSel.addEventListener('change', run);
   run();
 })();
 
