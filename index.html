@@ -147,6 +147,14 @@
 .empty-hint b{color:#cfe0f5;font-size:13.5px}
 .empty-hint[hidden]{display:none}
 </style>
+<style id="ptable-css">
+.ptable-wrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:2px 0 8px}
+.ptable-wrap::-webkit-scrollbar{height:6px}
+.ptable-wrap::-webkit-scrollbar-thumb{background:rgba(45,212,191,.35);border-radius:99px}
+.ptable{min-width:660px}
+.scroll-hint{display:none;margin-top:6px}
+@media(max-width:760px){.scroll-hint{display:block}}
+</style>
 </head>
 <body>
 <header>
@@ -478,7 +486,10 @@
   <section class="tab" id="tab-periodic">
     <div class="panel">
       <h2>الجدول الدوري — 118 عنصر</h2>
-      <div class="ptable" id="ptable"></div>
+      <div class="ptable-wrap">
+        <div class="ptable" id="ptable"></div>
+      </div>
+      <div class="note scroll-hint">اسحب الجدول أفقيًا لو مش ظاهر كله ←</div>
       <div class="legend" id="legend"></div>
     </div>
     <div class="panel" id="el-detail" style="margin-top:10px">
