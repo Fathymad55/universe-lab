@@ -115,6 +115,7 @@
   <nav class="tabs" id="tabs">
     <button class="tab-btn active" data-tab="lab">🔬 المعمل الفيزيائي</button>
     <button class="tab-btn" data-tab="chem">🧪 مختبر التفاعلات</button>
+    <button class="tab-btn" data-tab="crash">🚗 تصادم مركبات</button>
     <button class="tab-btn" data-tab="view3d">🧊 عرض 3D</button>
     <button class="tab-btn" data-tab="electro">⚡ كهربا وحالات المادة</button>
     <button class="tab-btn" data-tab="periodic">🧱 الجدول الدوري</button>
@@ -230,6 +231,35 @@
   </section>
 
 
+
+
+  <!-- ============ تصادم المركبات ============ -->
+  <section class="tab" id="tab-crash">
+    <div class="grid chem">
+      <div class="panel">
+        <h2>تصادم مركبات حقيقي</h2>
+        <label class="f">المركبة الأولى<select id="cr-a"></select></label>
+        <label class="f">سرعتها (كم/س)<input type="number" id="cr-v1" value="50" step="5" min="0"></label>
+        <div class="hr"></div>
+        <label class="f">المركبة الثانية<select id="cr-b"></select></label>
+        <label class="f">سرعتها (كم/س)<input type="number" id="cr-v2" value="0" step="5" min="0"></label>
+        <div class="hr"></div>
+        <label class="f">نوع التصادم
+          <select id="cr-mode">
+            <option value="head">أمامي (وجهًا لوجه)</option>
+            <option value="rear">من الخلف (نفس الاتجاه)</option>
+          </select>
+        </label>
+        <button class="b primary" id="cr-run" style="width:100%;margin-top:10px">💥 نفّذ التصادم</button>
+        <div class="note" style="margin-top:8px">كل الأرقام من حفظ الزخم وطاقة الصدمة ومسافة الانضغاط — مفيش أرقام متفق عليها.</div>
+      </div>
+      <div class="panel">
+        <h2>النتيجة</h2>
+        <canvas id="cr-canvas" style="width:100%;height:150px;border-radius:12px;background:#0a1220"></canvas>
+        <div id="cr-out" style="margin-top:10px"></div>
+      </div>
+    </div>
+  </section>
 
   <!-- ============ العرض ثلاثي الأبعاد ============ -->
   <section class="tab" id="tab-view3d">
@@ -2561,6 +2591,87 @@
 </script>
 <script>
 /* ============================================================
+   مِعمل الكون — تصادم المركبات
+   فيزياء 1D حقيقية: حفظ الزخم + طاقة الصدمة + تباطؤ من مسافة الانضغاط.
+   الكتل والأبعاد من مواصفات المركبات المنشورة (تقديرية للفئة عند اللزوم).
+   ============================================================ */
+(function (g) {
+  'use strict';
+  var U = (g.UL = g.UL || {});
+
+  var VEHICLES = [
+    { id: 'hatch', ar: 'سيارة صغيرة (هاتشباك)', en: 'Small hatchback', mass: 1050, len: 3.7, wid: 1.65, hgt: 1.5, crush: 0.45, src: 'فئة B — مواصفات منشورة مماثلة' },
+    { id: 'sedan', ar: 'سيارة سيدان (كورولا)', en: 'Toyota Corolla', mass: 1300, len: 4.63, wid: 1.78, hgt: 1.46, crush: 0.55, src: 'Toyota Corolla 2020 — الكتلة الفارغة' },
+    { id: 'suv', ar: 'سيارة SUV', en: 'Midsize SUV', mass: 2100, len: 4.8, wid: 1.9, hgt: 1.75, crush: 0.6, src: 'فئة SUV متوسطة' },
+    { id: 'pickup', ar: 'بيك أب', en: 'Pickup', mass: 2400, len: 5.4, wid: 2.0, hgt: 1.9, crush: 0.6, src: 'فئة نصف نقل' },
+    { id: 'bus', ar: 'أتوبيس مدينة', en: 'City bus', mass: 12000, len: 12, wid: 2.5, hgt: 3.2, crush: 0.5, src: 'أتوبيس 12 م محمّل جزئيًا' },
+    { id: 'truck', ar: 'شاحنة نقل ثقيل', en: 'Semi truck', mass: 40000, len: 16.5, wid: 2.55, hgt: 4.1, crush: 0.8, src: 'شاحنة 40 طن (الحد الأقصى الشائع)' },
+    { id: 'moto', ar: 'موتوسيكل + راكب', en: 'Motorcycle + rider', mass: 280, len: 2.1, wid: 0.8, hgt: 1.2, crush: 0.1, src: 'موتوسيكل 200 كجم + راكب 80' },
+    { id: 'bike', ar: 'دراجة + راكب', en: 'Bicycle + rider', mass: 87, len: 1.8, wid: 0.6, hgt: 1.1, crush: 0.05, src: 'دراجة 12 كجم + راكب 75' },
+    { id: 'drone', ar: 'درون (مستهلك)', en: 'Consumer drone', mass: 1.2, len: 0.35, wid: 0.35, hgt: 0.1, crush: 0.02, src: 'فئة درون تصويري ~1.2 كجم' },
+    { id: 'drone_heavy', ar: 'درون ثقيل (زراعي)', en: 'Heavy drone', mass: 25, len: 1.5, wid: 1.5, hgt: 0.6, crush: 0.05, src: 'درون زراعي ~25 كجم' },
+    { id: 'cessna', ar: 'طائرة خفيفة (سيسنا 172)', en: 'Cessna 172', mass: 1100, len: 8.28, wid: 11, hgt: 2.7, crush: 0.9, src: 'Cessna 172 — أقصى وزن إقلاع' },
+    { id: 'heli', ar: 'هليكوبتر (خفيفة)', en: 'Light helicopter', mass: 2500, len: 10, wid: 10, hgt: 3.2, crush: 0.6, src: 'هليكوبتر خفيفة ~2.5 طن' },
+    { id: 'a320', ar: 'طائرة ركاب (A320)', en: 'Airbus A320', mass: 70000, len: 37.6, wid: 35.8, hgt: 11.8, crush: 1.5, src: 'Airbus A320 — وزن إقلاع ~70 طن' }
+  ];
+
+  function vById(id) { return VEHICLES.filter(function (v) { return v.id === id; })[0]; }
+
+  /* تصادم وجهاً لوجه أو من الخلف.
+     v1, v2 بالـ m/s (موجب = في اتجاه بعضهما في التصادم الأمامي)
+     e = معامل الارتداد (0.1 للسيارات، 0.05 للدراجات)
+  */
+  function crash(aId, bId, v1, v2, opts) {
+    opts = opts || {};
+    var A = vById(aId), B = vById(bId);
+    if (!A || !B) return null;
+    var e = opts.e != null ? opts.e : 0.12;
+    var m1 = A.mass, m2 = B.mass;
+    // تصادم أمامي: السرعات متعاكسة الاتجاه
+    var u1 = v1, u2 = (opts.mode === 'rear') ? v2 : -v2;
+    var p = m1 * u1 + m2 * u2;
+    var vCommon = p / (m1 + m2);
+    // مع ارتداد: v1' و v2'
+    var v1f = ((m1 - e * m2) * u1 + (1 + e) * m2 * u2) / (m1 + m2);
+    var v2f = ((m2 - e * m1) * u2 + (1 + e) * m1 * u1) / (m1 + m2);
+    var ke0 = 0.5 * m1 * u1 * u1 + 0.5 * m2 * u2 * u2;
+    var ke1 = 0.5 * m1 * v1f * v1f + 0.5 * m2 * v2f * v2f;
+    var dissipated = Math.max(0, ke0 - ke1);
+
+    function perVehicle(m, v0, vf, crush) {
+      var dke = 0.5 * m * v0 * v0 - 0.5 * m * vf * vf;
+      var dv = Math.abs(vf - v0); // m/s
+      var d = Math.max(0.02, crush);
+      // v² = 2 a d  →  متوسط التباطؤ، والقمة عادة ~2× المتوسط في تصادم السيارة
+      var aAvg = (dv * dv) / (2 * d);
+      var aPeak = aAvg * 2;
+      var g = aPeak / 9.80665;
+      var sev, sevClass;
+      var dvKmh = dv * 3.6;
+      if (dvKmh < 15) { sev = 'خفيف'; sevClass = 'g'; }
+      else if (dvKmh < 30) { sev = 'متوسط'; sevClass = 'w'; }
+      else if (dvKmh < 50) { sev = 'شديد'; sevClass = 'w'; }
+      else { sev = 'خطر على الحياة'; sevClass = 'b'; }
+      return { dv: dv, dvKmh: dvKmh, aAvg: aAvg, aPeak: aPeak, g: g, crush: d, sev: sev, sevClass: sevClass, dke: dke };
+    }
+
+    return {
+      A: A, B: B, e: e,
+      v1: u1, v2: u2, v1f: v1f, v2f: v2f, vCommon: vCommon,
+      ke0: ke0, ke1: ke1, dissipated: dissipated,
+      p0: p, p1: m1 * v1f + m2 * v2f,
+      perA: perVehicle(m1, u1, v1f, A.crush),
+      perB: perVehicle(m2, u2, v2f, B.crush),
+      massRatio: m1 / m2
+    };
+  }
+
+  U.Crash = { VEHICLES: VEHICLES, crash: crash, vById: vById };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ============================================================
    مِعمل الكون — فيزياء الأعطال الكهربائية
    تسخين السلك بالتيار (P = I²R) + فقد حرارة بالحمل الطبيعي،
    ومنه: درجة حرارة السلك مع الزمن، ومتى يصهر العزل، ومتى يشتعل.
@@ -3635,7 +3746,7 @@
 (function () {
   var q = new URLSearchParams(location.search);
   var hash = (location.hash || '').replace('#', '');
-  var map = { chem: 1, lab: 1, periodic: 1, materials: 1, refs: 1, electro: 1, view3d: 1 };
+  var map = { chem: 1, lab: 1, periodic: 1, materials: 1, refs: 1, electro: 1, view3d: 1, crash: 1 };
   if (map[hash]) {
     var b = document.querySelector('.tab-btn[data-tab="' + hash + '"]');
     if (b) b.click();
@@ -3993,6 +4104,112 @@
   var si = q.get('scene') ? (+q.get('scene') || 0) : 0;
   sel.value = si;
   setScene(si);
+})();
+
+</script>
+<script>
+/* ============================================================
+   مِعمل الكون — واجهة تصادم المركبات
+   ============================================================ */
+(function () {
+  'use strict';
+  var U = window.UL, CR = U.Crash;
+  var $ = function (s) { return document.querySelector(s); };
+  var fmt = window.LAB.fmt;
+
+  var aSel = $('#cr-a'), bSel = $('#cr-b');
+  if (!aSel) return;
+  CR.VEHICLES.forEach(function (v) {
+    var o1 = document.createElement('option'); o1.value = v.id; o1.textContent = v.ar + ' — ' + v.mass + ' كجم';
+    aSel.appendChild(o1);
+    var o2 = o1.cloneNode(true); bSel.appendChild(o2);
+  });
+  aSel.value = 'sedan'; bSel.value = 'truck';
+
+  function bar(v) { return Math.max(0.05, Math.min(1, v)) * 100; }
+
+  function run() {
+    var v1 = (+$('#cr-v1').value || 0) / 3.6;
+    var v2 = (+$('#cr-v2').value || 0) / 3.6;
+    var mode = $('#cr-mode').value;
+    var r = CR.crash(aSel.value, bSel.value, v1, v2, { mode: mode, e: 0.12 });
+    if (!r) return;
+    var h = '<div class="k">' +
+      '<span>طاقة الصدمة الكلية الممتصة</span><span>' + fmt(r.dissipated / 1000, 1) + ' kJ</span>' +
+      '<span>الزخم قبل / بعد</span><span>' + fmt(Math.abs(r.p0), 0) + ' / ' + fmt(Math.abs(r.p1), 0) + ' kg·m/s</span>' +
+      '<span>نسبة الكتل</span><span>' + fmt(r.massRatio, 2) + ' : 1</span>' +
+      '</div>';
+    [['A', r.A, r.perA, r.v1, r.v1f], ['B', r.B, r.perB, r.v2, r.v2f]].forEach(function (row) {
+      var v = row[1], p = row[2];
+      h += '<div class="prod" style="align-items:flex-start">' +
+        '<div class="sw" style="background:' + (row[0] === 'A' ? '#6aa6ff' : '#ffb84d') + '"></div>' +
+        '<div style="flex:1">' +
+        '<div style="font-size:13.5px"><b>' + v.ar + '</b> <span class="src">' + v.mass + ' كجم · ' + v.len + ' م</span></div>' +
+        '<div class="note">السرعة قبل: ' + fmt(Math.abs(row[3]) * 3.6, 0) + ' كم/س · بعد: ' + fmt(Math.abs(row[4]) * 3.6, 0) + ' كم/س</div>' +
+        '<div class="note">تغيّر السرعة Δv = <b>' + fmt(p.dvKmh, 0) + ' كم/س</b> · قمة التباطؤ ≈ <b>' + fmt(p.g, 0) + ' g</b></div>' +
+        '<div class="note">طاقة امتصّتها المركبة: ' + fmt(p.dke / 1000, 1) + ' kJ · مسافة الانضغاط ' + fmt(p.crush * 100, 0) + ' سم</div>' +
+        '<div class="badge ' + p.sevClass + '">' + p.sev + '</div>' +
+        '</div></div>';
+    });
+    h += '<div class="note" style="margin-top:6px">الفيزياء: حفظ الزخم + معامل ارتداد 0.12 (تصادم شبه عديم الارتداد). قمة التباطؤ = 2 × متوسط التباطؤ من v² = 2ad على مسافة انضغاط المركبة.</div>';
+    h += '<div class="src" style="margin-top:6px">الكتل من مواصفات الفئات المنشورة. تصنيف الشدة تقريبي حسب أدبيات Δv الشائعة (15/30/50 كم/س)، مش تقييم طبي.</div>';
+    $('#cr-out').innerHTML = h;
+    animate(r, mode);
+    if (r.dissipated > 400000) window.LabAudio.explosion(0.9);
+    else if (r.dissipated > 80000) { window.LabAudio.ignite(0.7); window.LabAudio.crackle(12, 0.7); }
+    else window.LabAudio.thud(0.8);
+  }
+
+  function animate(r, mode) {
+    var cv = document.getElementById('cr-canvas');
+    if (!cv) return;
+    var ctx = cv.getContext('2d');
+    cv.width = cv.clientWidth; cv.height = 150;
+    var w = cv.width, h = cv.height;
+    var scale = Math.min(60, (w * 0.42) / Math.max(r.A.len, r.B.len));
+    var ax0 = w * 0.18, bx0 = w * 0.82;
+    var t0 = performance.now();
+    var crashed = false, sparkT = 0;
+    function frame(now) {
+      var t = (now - t0) / 1000;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#0a1220'; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(120,160,210,.25)'; ctx.beginPath(); ctx.moveTo(0, h - 22); ctx.lineTo(w, h - 22); ctx.stroke();
+      var travel = Math.min(1, t / 1.4);
+      var gap = (bx0 - ax0);
+      var aX = ax0 + gap * 0.45 * travel;
+      var bX = bx0 - gap * 0.45 * travel;
+      var contact = aX + (r.A.len * scale) / 2 >= bX - (r.B.len * scale) / 2;
+      if (contact && !crashed) { crashed = true; sparkT = t; }
+      var squash = crashed ? Math.min(1, (t - sparkT) * 6) : 0;
+      function car(x, len, hgt, color, flip) {
+        var L = len * scale, H = Math.max(10, hgt * scale * 0.55);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(x - L / 2, h - 22 - H, L * (1 - 0.18 * squash), H, 4) : ctx.rect(x - L / 2, h - 22 - H, L, H);
+        ctx.fill();
+      }
+      car(aX, r.A.len, r.A.hgt, '#5b8fd6');
+      car(bX, r.B.len, r.B.hgt, '#d69a4a');
+      if (crashed) {
+        for (var i = 0; i < 14; i++) {
+          var ang = Math.random() * Math.PI * 2, sp = 20 + Math.random() * 60;
+          var px = (aX + bX) / 2 + Math.cos(ang) * sp * (t - sparkT);
+          var py = h - 30 - Math.sin(ang) * sp * (t - sparkT) * 0.6;
+          ctx.fillStyle = i % 2 ? '#ffd166' : '#ff8a3c';
+          ctx.fillRect(px, py, 2.5, 2.5);
+        }
+      }
+      if (t < 2.4) requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }
+
+  $('#cr-run').addEventListener('click', function () { window.LabAudio.init(); window.LabAudio.resume(); run(); });
+  ['#cr-v1', '#cr-v2', '#cr-mode'].forEach(function (s) { $(s).addEventListener('change', run); });
+  aSel.addEventListener('change', run);
+  bSel.addEventListener('change', run);
+  run();
 })();
 
 </script>
