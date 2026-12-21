@@ -115,6 +115,7 @@
   <nav class="tabs" id="tabs">
     <button class="tab-btn active" data-tab="lab">🔬 المعمل الفيزيائي</button>
     <button class="tab-btn" data-tab="chem">🧪 مختبر التفاعلات</button>
+    <button class="tab-btn" data-tab="view3d">🧊 عرض 3D</button>
     <button class="tab-btn" data-tab="electro">⚡ كهربا وحالات المادة</button>
     <button class="tab-btn" data-tab="periodic">🧱 الجدول الدوري</button>
     <button class="tab-btn" data-tab="materials">📚 مكتبة المواد</button>
@@ -228,6 +229,27 @@
     </div>
   </section>
 
+
+
+  <!-- ============ العرض ثلاثي الأبعاد ============ -->
+  <section class="tab" id="tab-view3d">
+    <div class="panel">
+      <h2>عرض ثلاثي الأبعاد بمقاسات حقيقية</h2>
+      <div class="row">
+        <label class="f">المشهد<select id="gl-scene"></select></label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div id="gl-dims"></div>
+      </div>
+      <div class="stage" style="margin-top:10px">
+        <canvas id="gl-canvas" style="width:100%;height:58vh;min-height:300px;max-height:560px;display:block"></canvas>
+      </div>
+      <div class="note" id="gl-note" style="margin-top:8px"></div>
+      <div class="note" id="gl-fallback" style="display:none;color:#ffb84d"></div>
+      <div class="note" style="margin-top:6px">اسحب بإصبعك أو بالماوس للدوران · عجلة الماوس أو إصبعين للتكبير. كل الأبعاد بالمتر الحقيقي، والشبكة خطوط مترية.</div>
+      <div class="src" style="margin-top:6px">محرك WebGL مكتوب من الصفر (بدون مكتبات) — إضاءة وخامات تقريبية، مش محاكاة فيزيائية داخل المشهد بعد.</div>
+    </div>
+  </section>
 
   <!-- ============ الكهرباء وحالات المادة ============ -->
   <section class="tab" id="tab-electro">
@@ -2138,6 +2160,327 @@
 </script>
 <script>
 /* ============================================================
+   مِعمل الكون — عرض 3D حقيقي بمقاسات واقعية (WebGL خام، بدون مكتبات)
+   كل الأبعاد بالمتر الحقيقي. إضاءة بسيطة (لامبرت + لمعة) وخامات تقريبية.
+   ============================================================ */
+(function (g) {
+  'use strict';
+  var U = (g.UL = g.UL || {});
+
+  /* ---------- رياضيات المصفوفات ---------- */
+  function mat4() { return new Float32Array(16); }
+  function identity(m) { m.fill(0); m[0] = m[5] = m[10] = m[15] = 1; return m; }
+  function perspective(out, fovy, aspect, near, far) {
+    var f = 1 / Math.tan(fovy / 2);
+    out.fill(0);
+    out[0] = f / aspect; out[5] = f; out[11] = -1;
+    out[10] = (far + near) / (near - far);
+    out[14] = (2 * far * near) / (near - far);
+    return out;
+  }
+  function lookAt(out, eye, center, up) {
+    var zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+    var zl = Math.hypot(zx, zy, zz) || 1; zx /= zl; zy /= zl; zz /= zl;
+    var xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+    var xl = Math.hypot(xx, xy, xz) || 1; xx /= xl; xy /= xl; xz /= xl;
+    var yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+    out[0] = xx; out[1] = yx; out[2] = zx; out[3] = 0;
+    out[4] = xy; out[5] = yy; out[6] = zy; out[7] = 0;
+    out[8] = xz; out[9] = yz; out[10] = zz; out[11] = 0;
+    out[12] = -(xx * eye[0] + xy * eye[1] + xz * eye[2]);
+    out[13] = -(yx * eye[0] + yy * eye[1] + yz * eye[2]);
+    out[14] = -(zx * eye[0] + zy * eye[1] + zz * eye[2]);
+    out[15] = 1;
+    return out;
+  }
+  // ضرب مصفوفتين مخزّنتين column-major: out = a · b
+  function multiply(out, a, b) {
+    for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) {
+      var s = 0;
+      for (var k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k];
+      out[i * 4 + j] = s;
+    }
+    return out;
+  }
+
+  /* ---------- هندسة ---------- */
+  function sphereGeom(lat, lon) {
+    var pos = [], nrm = [], idx = [];
+    for (var i = 0; i <= lat; i++) {
+      var th = i / lat * Math.PI;
+      for (var j = 0; j <= lon; j++) {
+        var ph = j / lon * Math.PI * 2;
+        var x = Math.sin(th) * Math.cos(ph), y = Math.cos(th), z = Math.sin(th) * Math.sin(ph);
+        pos.push(x, y, z); nrm.push(x, y, z);
+      }
+    }
+    for (i = 0; i < lat; i++) for (j = 0; j < lon; j++) {
+      var a = i * (lon + 1) + j, b = a + lon + 1;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+    return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: new Uint16Array(idx) };
+  }
+  function boxGeom(w, h, d) {
+    var x = w / 2, y = h / 2, z = d / 2;
+    var faces = [
+      [[-x, -y, z], [x, -y, z], [x, y, z], [-x, y, z], [0, 0, 1]],
+      [[x, -y, -z], [-x, -y, -z], [-x, y, -z], [x, y, -z], [0, 0, -1]],
+      [[x, -y, z], [x, -y, -z], [x, y, -z], [x, y, z], [1, 0, 0]],
+      [[-x, -y, -z], [-x, -y, z], [-x, y, z], [-x, y, -z], [-1, 0, 0]],
+      [[-x, y, z], [x, y, z], [x, y, -z], [-x, y, -z], [0, 1, 0]],
+      [[-x, -y, -z], [x, -y, -z], [x, -y, z], [-x, -y, z], [0, -1, 0]]
+    ];
+    var pos = [], nrm = [], idx = [], vi = 0;
+    faces.forEach(function (f) {
+      for (var k = 0; k < 4; k++) { pos.push(f[k][0], f[k][1], f[k][2]); nrm.push(f[4][0], f[4][1], f[4][2]); }
+      idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3); vi += 4;
+    });
+    return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: new Uint16Array(idx) };
+  }
+  function cylinderGeom(r, h, seg) {
+    var pos = [], nrm = [], idx = [];
+    for (var i = 0; i <= seg; i++) {
+      var a = i / seg * Math.PI * 2;
+      var cx = Math.cos(a), cz = Math.sin(a);
+      pos.push(cx * r, 0, cz * r); nrm.push(cx, 0, cz);
+      pos.push(cx * r, h, cz * r); nrm.push(cx, 0, cz);
+    }
+    for (i = 0; i < seg; i++) {
+      var b0 = i * 2;
+      idx.push(b0, b0 + 1, b0 + 2, b0 + 1, b0 + 3, b0 + 2);
+    }
+    return { pos: new Float32Array(pos), nrm: new Float32Array(nrm), idx: new Uint16Array(idx) };
+  }
+
+  /* ---------- الشيدر ---------- */
+  var VS = [
+    'attribute vec3 aPos; attribute vec3 aNrm;',
+    'uniform mat4 uMVP; uniform mat4 uModel;',
+    'varying vec3 vN; varying vec3 vP;',
+    'void main(){',
+    '  vN = mat3(uModel[0].xyz, uModel[1].xyz, uModel[2].xyz) * aNrm;',
+    '  vP = (uModel * vec4(aPos,1.0)).xyz;',
+    '  gl_Position = uMVP * vec4(aPos,1.0);',
+    '}'
+  ].join('\n');
+  var FS = [
+    'precision mediump float;',
+    'varying vec3 vN; varying vec3 vP;',
+    'uniform vec3 uColor; uniform float uMetal; uniform float uRough; uniform float uAlpha;',
+    'void main(){',
+    '  vec3 N = normalize(vN);',
+    '  vec3 V = normalize(vec3(0.0,1.6,3.0) - vP);',
+    '  vec3 L1 = normalize(vec3(1.0,2.0,1.2));',
+    '  vec3 L2 = normalize(vec3(-1.2,0.6,-0.8));',
+    '  float d1 = max(dot(N,L1),0.0); float d2 = max(dot(N,L2),0.0);',
+    '  vec3 base = uColor;',
+    '  float spec = pow(max(dot(N, normalize(L1+V)),0.0), mix(8.0, 90.0, 1.0-uRough));',
+    '  vec3 col = base*(0.18 + 0.75*d1 + 0.22*d2) + vec3(spec)*mix(0.15,1.0,uMetal);',
+    '  float fres = pow(1.0 - max(dot(N,V),0.0), 3.0);',
+    '  col += vec3(0.35,0.55,0.8)*fres*0.25;',
+    '  gl_FragColor = vec4(col, uAlpha);',
+    '}'
+  ].join('\n');
+
+  function compile(gl, type, src) {
+    var s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+
+  /* ---------- مشاهد جاهزة بمقاسات حقيقية ---------- */
+  function scenes() {
+    return [
+      {
+        id: 'ball', ar: 'كرة فولاذ 10 سم',
+        objects: [
+          { kind: 'sphere', r: 0.05, x: 0, y: 0.05, z: 0, mat: { color: [0.62, 0.66, 0.72], metal: 1, rough: 0.25 } }
+        ],
+        note: 'كرة فولاذ قطرها 10 سم — وزنها 4.11 كجم بكثافة 7850 kg/m³.'
+      },
+      {
+        id: 'brick', ar: 'طوبة 25×12×6 سم',
+        objects: [
+          { kind: 'box', w: 0.25, h: 0.06, d: 0.12, x: 0, y: 0.03, z: 0, mat: { color: [0.63, 0.33, 0.25], metal: 0, rough: 0.85 } }
+        ],
+        note: 'طوبة قياسية 25×12×6 سم (2.5 كجم تقريبًا بكثافة 1920).'
+      },
+      {
+        id: 'human', ar: 'مرجع بشري مبسط 1.75 م',
+        objects: [
+          { kind: 'capsule', r: 0.16, h: 1.45, x: 0, y: 0, z: 0, mat: { color: [0.85, 0.72, 0.6], metal: 0, rough: 0.7 } },
+          { kind: 'sphere', r: 0.11, x: 0, y: 1.62, z: 0, mat: { color: [0.85, 0.72, 0.6], metal: 0, rough: 0.7 } }
+        ],
+        note: 'مرجع بشري مبسط بارتفاع 1.75 م — للمقارنة البصرية بالحجم، مش مجسم تفصيلي.'
+      },
+      {
+        id: 'compare', ar: 'مقارنة: كرة + طوبة + إنسان',
+        objects: [
+          { kind: 'sphere', r: 0.05, x: -0.7, y: 0.05, z: 0, mat: { color: [0.62, 0.66, 0.72], metal: 1, rough: 0.25 } },
+          { kind: 'box', w: 0.25, h: 0.06, d: 0.12, x: -0.2, y: 0.03, z: 0, mat: { color: [0.63, 0.33, 0.25], metal: 0, rough: 0.85 } },
+          { kind: 'capsule', r: 0.16, h: 1.45, x: 0.6, y: 0, z: 0, mat: { color: [0.85, 0.72, 0.6], metal: 0, rough: 0.7 } },
+          { kind: 'sphere', r: 0.11, x: 0.6, y: 1.62, z: 0, mat: { color: [0.85, 0.72, 0.6], metal: 0, rough: 0.7 } }
+        ],
+        note: 'نفس الحجم الحقيقي للثلاثة جنب بعض.'
+      },
+      {
+        id: 'glass', ar: 'زجاج 20 سم',
+        objects: [
+          { kind: 'sphere', r: 0.10, x: 0, y: 0.10, z: 0, mat: { color: [0.62, 0.82, 0.86], metal: 0.2, rough: 0.05, alpha: 0.45 } }
+        ],
+        note: 'زجاج شبه شفاف — الانكسار الحقيقي مش محسوب، الشفافية تقريبية.'
+      }
+    ];
+  }
+
+  /* ---------- العارض ---------- */
+  function Viewer(canvas) {
+    var gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+    if (!gl) return null;
+    var prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+
+    var loc = {
+      aPos: gl.getAttribLocation(prog, 'aPos'),
+      aNrm: gl.getAttribLocation(prog, 'aNrm'),
+      uMVP: gl.getUniformLocation(prog, 'uMVP'),
+      uModel: gl.getUniformLocation(prog, 'uModel'),
+      uColor: gl.getUniformLocation(prog, 'uColor'),
+      uMetal: gl.getUniformLocation(prog, 'uMetal'),
+      uRough: gl.getUniformLocation(prog, 'uRough'),
+      uAlpha: gl.getUniformLocation(prog, 'uAlpha')
+    };
+
+    function buf(geom) {
+      var p = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, p); gl.bufferData(gl.ARRAY_BUFFER, geom.pos, gl.STATIC_DRAW);
+      var n = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, n); gl.bufferData(gl.ARRAY_BUFFER, geom.nrm, gl.STATIC_DRAW);
+      var i = gl.createBuffer();
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geom.idx, gl.STATIC_DRAW);
+      return { p: p, n: n, i: i, count: geom.idx.length };
+    }
+
+    var G = {
+      sphere: buf(sphereGeom(28, 20)),
+      box: buf(boxGeom(1, 1, 1)),
+      cyl: buf(cylinderGeom(0.16, 1.45, 24))
+    };
+
+    var view = { az: 0.7, el: 0.28, dist: 3.2, target: [0, 0.6, 0] };
+
+    this.setScene = function (sc) {
+      this.scene = sc;
+      // ضبط الكاميرا تلقائيًا على أكبر جسم
+      var maxY = 0.2, spread = 0.2;
+      sc.objects.forEach(function (o) {
+        maxY = Math.max(maxY, o.y + (o.kind === 'sphere' ? o.r : o.kind === 'box' ? o.h : o.h));
+        spread = Math.max(spread, Math.abs(o.x) + 0.3);
+      });
+      view.target = [0, maxY * 0.55, 0];
+      view.dist = Math.max(1.2, Math.max(maxY, spread) * 2.6);
+    };
+
+    this.orbit = function (dx, dy) {
+      view.az += dx * 0.01;
+      view.el = Math.max(-0.2, Math.min(1.35, view.el + dy * 0.01));
+    };
+    this.zoom = function (f) { view.dist = Math.max(0.15, Math.min(60, view.dist * f)); };
+
+    this.render = function (w, h) {
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0.055, 0.086, 0.14, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+      var eye = [
+        view.target[0] + Math.sin(view.az) * Math.cos(view.el) * view.dist,
+        view.target[1] + Math.sin(view.el) * view.dist,
+        view.target[2] + Math.cos(view.az) * Math.cos(view.el) * view.dist
+      ];
+      var proj = perspective(mat4(), 0.8, w / h, 0.02, 200);
+      var v = lookAt(mat4(), eye, view.target, [0, 1, 0]);
+      var vp = multiply(mat4(), proj, v);
+
+      // أرضية شبكية بخطوط مترية
+      drawGrid(vp, view.dist);
+
+      var self = this;
+      (this.scene ? this.scene.objects : []).forEach(function (o) {
+        var model = identity(mat4());
+        var sx = 1, sy = 1, sz = 1;
+        if (o.kind === 'sphere') { sx = sy = sz = o.r * 2; }
+        else if (o.kind === 'box') { sx = o.w; sy = o.h; sz = o.d; }
+        else { sx = sz = o.r * 2; sy = o.h; }
+        model[0] = sx; model[5] = sy; model[10] = sz;
+        model[12] = o.x; model[13] = o.y; model[14] = o.z;
+        var mvp = multiply(mat4(), vp, model);
+        gl.uniformMatrix4fv(loc.uMVP, false, mvp);
+        gl.uniformMatrix4fv(loc.uModel, false, model);
+        gl.uniform3fv(loc.uColor, o.mat.color);
+        gl.uniform1f(loc.uMetal, o.mat.metal || 0);
+        gl.uniform1f(loc.uRough, o.mat.rough == null ? 0.6 : o.mat.rough);
+        gl.uniform1f(loc.uAlpha, o.mat.alpha == null ? 1 : o.mat.alpha);
+        var g = o.kind === 'sphere' ? G.sphere : o.kind === 'box' ? G.box : G.cyl;
+        bindDraw(g);
+      });
+    };
+
+    function bindDraw(g) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.p);
+      gl.enableVertexAttribArray(loc.aPos);
+      gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.n);
+      gl.enableVertexAttribArray(loc.aNrm);
+      gl.vertexAttribPointer(loc.aNrm, 3, gl.FLOAT, false, 0, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.i);
+      gl.drawElements(gl.TRIANGLES, g.count, gl.UNSIGNED_SHORT, 0);
+    }
+
+    function drawGrid(vp, dist) {
+      // خطوط أرضية كل متر حتى 10 م، وخط المحورين
+      var lines = [], step = dist > 8 ? 5 : dist > 3 ? 1 : 0.1;
+      var span = Math.min(12, Math.max(2, dist * 2));
+      for (var i = -span; i <= span; i += step) {
+        lines.push(i, 0, -span, i, 0, span);
+        lines.push(-span, 0, i, span, 0, i);
+      }
+      var arr = new Float32Array(lines);
+      if (!G.grid) G.grid = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, G.grid);
+      gl.bufferData(gl.ARRAY_BUFFER, arr, gl.DYNAMIC_DRAW);
+      gl.enableVertexAttribArray(loc.aPos);
+      gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, 0, 0);
+      gl.disableVertexAttribArray(loc.aNrm);
+      gl.vertexAttrib3f(loc.aNrm, 0, 1, 0);
+      var model = identity(mat4());
+      gl.uniformMatrix4fv(loc.uMVP, false, multiply(mat4(), vp, model));
+      gl.uniformMatrix4fv(loc.uModel, false, model);
+      gl.uniform3f(loc.uColor, 0.28, 0.42, 0.62);
+      gl.uniform1f(loc.uMetal, 0);
+      gl.uniform1f(loc.uRough, 0.9);
+      gl.uniform1f(loc.uAlpha, 0.55);
+      gl.drawArrays(gl.LINES, 0, arr.length / 3);
+      gl.uniform1f(loc.uAlpha, 1);
+      gl.enableVertexAttribArray(loc.aNrm);
+    }
+
+    this.view = view;
+  }
+
+  U.View3D = { Viewer: Viewer, scenes: scenes };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ============================================================
    مِعمل الكون — فيزياء الأعطال الكهربائية
    تسخين السلك بالتيار (P = I²R) + فقد حرارة بالحمل الطبيعي،
    ومنه: درجة حرارة السلك مع الزمن، ومتى يصهر العزل، ومتى يشتعل.
@@ -3212,7 +3555,7 @@
 (function () {
   var q = new URLSearchParams(location.search);
   var hash = (location.hash || '').replace('#', '');
-  var map = { chem: 1, lab: 1, periodic: 1, materials: 1, refs: 1, electro: 1 };
+  var map = { chem: 1, lab: 1, periodic: 1, materials: 1, refs: 1, electro: 1, view3d: 1 };
   if (map[hash]) {
     var b = document.querySelector('.tab-btn[data-tab="' + hash + '"]');
     if (b) b.click();
@@ -3483,6 +3826,92 @@
   ['#rl-v', '#rl-r', '#rl-l', '#rl-t'].forEach(function (s) { $(s).addEventListener('change', runRL); });
   runFault(); runRC(); runRL();
   window.LAB.runFault = runFault;
+})();
+
+</script>
+<script>
+/* ============================================================
+   مِعمل الكون — تبويب العرض ثلاثي الأبعاد
+   ============================================================ */
+(function () {
+  'use strict';
+  var U = window.UL, V3 = U.View3D;
+  var $ = function (s) { return document.querySelector(s); };
+  var fmt = window.LAB.fmt;
+
+  var canvas = $('#gl-canvas');
+  if (!canvas) return;
+  var viewer = null;
+  try { viewer = new V3.Viewer(canvas); } catch (e) { viewer = null; }
+
+  if (!viewer) {
+    $('#gl-fallback').style.display = 'block';
+    $('#gl-fallback').textContent = 'المتصفح ده مش بيدعم WebGL — العرض ثلاثي الأبعاد مش هيشتغل عليه. باقي الأقسام شغالة عادي.';
+    return;
+  }
+
+  var scenes = V3.scenes();
+  var sel = $('#gl-scene');
+  scenes.forEach(function (s, i) {
+    var o = document.createElement('option');
+    o.value = i; o.textContent = s.ar;
+    sel.appendChild(o);
+  });
+
+  function setScene(i) {
+    var s = scenes[i] || scenes[0];
+    viewer.setScene(s);
+    $('#gl-note').textContent = s.note;
+    var rows = s.objects.map(function (o) {
+      var dim = o.kind === 'sphere' ? 'قطر ' + fmt(o.r * 200, 1) + ' سم'
+        : o.kind === 'box' ? (o.w * 100) + '×' + (o.d * 100) + '×' + (o.h * 100) + ' سم'
+          : 'طول ' + fmt((o.h + o.r * 2) * 100, 0) + ' سم';
+      return '<div class="pill">' + dim + '</div>';
+    }).join(' ');
+    $('#gl-dims').innerHTML = rows;
+    draw();
+  }
+
+  function resize() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var r = canvas.getBoundingClientRect();
+    canvas.width = Math.max(300, Math.floor(r.width * dpr));
+    canvas.height = Math.max(220, Math.floor(r.height * dpr));
+  }
+
+  function draw() {
+    if (!viewer) return;
+    resize();
+    viewer.render(canvas.width, canvas.height);
+  }
+
+  sel.addEventListener('change', function () { setScene(+this.value); });
+
+  // سحب للدوران
+  var drag = null;
+  canvas.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    viewer.orbit(e.clientX - drag.x, e.clientY - drag.y);
+    drag = { x: e.clientX, y: e.clientY };
+    draw();
+  });
+  canvas.addEventListener('pointerup', function () { drag = null; });
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    viewer.zoom(e.deltaY > 0 ? 1.12 : 0.89);
+    draw();
+  }, { passive: false });
+
+  window.addEventListener('resize', function () { draw(); });
+  document.querySelectorAll('.tab-btn').forEach(function (b) {
+    b.addEventListener('click', function () { if (b.dataset.tab === 'view3d') setTimeout(draw, 30); });
+  });
+
+  var q = new URLSearchParams(location.search);
+  var si = q.get('scene') ? (+q.get('scene') || 0) : 0;
+  sel.value = si;
+  setScene(si);
 })();
 
 </script>
