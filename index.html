@@ -124,6 +124,8 @@
 .vgrid span:nth-child(odd){color:#8fa3bd}
 .vgrid span:nth-child(even){color:#dbe6f7;text-align:left;direction:ltr}
 .vmiss{color:#6b7a90}
+.vsrc{font-size:9.5px;color:#7f93ad;margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.06)}
+.vsrc a{color:#5ec9e0;text-decoration:none}
 </style>
 </head>
 <body>
@@ -3004,17 +3006,17 @@
 
   var COMPOUNDS = [
     ['ice', 'جليد', 'Ice', 'H2O', 917, 273, 373, 1.5, 0, 0, '#cfe8ff', 'e'],
-    ['nacl', 'ملح الطعام', 'Sodium chloride', 'NaCl', 2165, 1074, 1738, 2.5, 0, 0, '#f2f2ea'],
+    ['nacl', 'ملح الطعام', 'Sodium chloride', 'NaCl', 2170, 1074, 1738, 2.5, 0, 0, '#f2f2ea'],
     ['kcl', 'كلوريد البوتاسيوم', 'Potassium chloride', 'KCl', 1984, 1046, 1690, 2, 0, 0, '#eeeade'],
-    ['caco3', 'كربونات الكالسيوم (كالسيت)', 'Calcium carbonate', 'CaCO3', 2710, 1173, null, 3, 0, 0, '#e8e4d8'],
+    ['caco3', 'كربونات الكالسيوم (كالسيت)', 'Calcium carbonate', 'CaCO3', 2711, 1612, null, 3, 0, 0, '#e8e4d8'],
     ['cao', 'أكسيد الكالسيوم (جير حي)', 'Calcium oxide', 'CaO', 3340, 2886, 3123, 3.5, 0, 0, '#f0efe6'],
     ['caoh2', 'هيدروكسيد الكالسيوم (جير مطفأ)', 'Calcium hydroxide', 'Ca(OH)2', 2211, 853, null, 2.5, 0, 0, '#f4f2ea', 'e'],
-    ['naoh', 'هيدروكسيد الصوديوم (صودا كاوية)', 'Sodium hydroxide', 'NaOH', 2130, 591, 1663, 2, 0, 0, '#f7f7f2'],
+    ['naoh', 'هيدروكسيد الصوديوم (صودا كاوية)', 'Sodium hydroxide', 'NaOH', 2130, 596, 1661, 2, 0, 0, '#f7f7f2'],
     ['koh', 'هيدروكسيد البوتاسيوم', 'Potassium hydroxide', 'KOH', 2044, 633, 1590, 2, 0, 0, '#f6f6f0'],
     ['na2co3', 'كربونات الصوديوم (صودا الغسيل)', 'Sodium carbonate', 'Na2CO3', 2540, 1124, null, 2.5, 0, 0, '#f5f5ef'],
     ['nahco3', 'بيكربونات الصوديوم', 'Sodium bicarbonate', 'NaHCO3', 2200, 323, null, 2.5, 0, 0, '#f8f8f4'],
     ['sio2', 'ثاني أكسيد السيليكون (كوارتز)', 'Silicon dioxide', 'SiO2', 2650, 1986, 3220, 7, 1100, 50, '#e6e9ee'],
-    ['al2o3', 'أكسيد الألومنيوم (ألومينا)', 'Aluminium oxide', 'Al2O3', 3950, 2345, 3250, 9, 2600, 300, '#eef1f4'],
+    ['al2o3', 'أكسيد الألومنيوم (ألومينا)', 'Aluminium oxide', 'Al2O3', 3987, 2345, 3250, 9, 2600, 300, '#eef1f4'],
     ['fe2o3', 'أكسيد الحديديك (هيماتيت)', 'Iron(III) oxide', 'Fe2O3', 5242, 1838, null, 6, 0, 0, '#8c3a2a'],
     ['fe3o4', 'أكسيد الحديد المغناطيسي', 'Magnetite', 'Fe3O4', 5170, 1870, null, 5.5, 0, 0, '#3a3a42'],
     ['feo', 'أكسيد الحديدوز', 'Iron(II) oxide', 'FeO', 5745, 1650, null, 5.5, 0, 0, '#4a4a50', 'e'],
@@ -3024,7 +3026,7 @@
     ['cuo', 'أكسيد النحاس الثنائي', 'Copper(II) oxide', 'CuO', 6315, 1599, null, 3.5, 0, 0, '#2b2b30'],
     ['cu2o', 'أكسيد النحاسوز', 'Copper(I) oxide', 'Cu2O', 6000, 1508, null, 3.5, 0, 0, '#8c3a26'],
     ['pbo', 'أكسيد الرصاص', 'Lead(II) oxide', 'PbO', 9530, 1163, null, 2, 0, 0, '#c8b45a'],
-    ['agno3', 'نترات الفضة', 'Silver nitrate', 'AgNO3', 4350, 485, null, 2, 0, 0, '#f2f2ee'],
+    ['agno3', 'نترات الفضة', 'Silver nitrate', 'AgNO3', 4350, 483, 713, 2, 0, 0, '#f2f2ee'],
     ['agcl', 'كلوريد الفضة', 'Silver chloride', 'AgCl', 5560, 728, 1823, 2.5, 0, 0, '#f6f6f2'],
     ['cuso4', 'كبريتات النحاس اللامائية', 'Copper(II) sulfate', 'CuSO4', 3603, 833, null, 2.5, 0, 0, '#e4e8ee'],
     ['cuso45h2o', 'كبريتات النحاس المائية', 'Copper(II) sulfate pentahydrate', 'CuSO4H10O5', 2286, 383, null, 2.5, 0, 0, '#2f6fd0'],
@@ -3051,7 +3053,7 @@
     ['methane', 'ميثان (غاز طبيعي مسال)', 'Methane', 'CH4', 423, 91, 112, null, 0, 0, '#eef2ea', 'e'],
     ['ammonia', 'أمونيا (سائل)', 'Ammonia', 'NH3', 682, 195, 240, null, 0, 0, '#e8f2f6'],
     ['co2s', 'ثاني أكسيد الكربون (جاف)', 'Dry ice', 'CO2', 1562, 195, 195, null, 0, 0, '#f0f4f6'],
-    ['kmno4', 'برمنجنات البوتاسيوم', 'Potassium permanganate', 'KMnO4', 2703, 513, null, 3, 0, 0, '#4a1f6b'],
+    ['kmno4', 'برمنجنات البوتاسيوم', 'Potassium permanganate', 'KMnO4', 2700, 513, null, 3, 0, 0, '#4a1f6b'],
     ['i2', 'يود', 'Iodine', 'I2', 4933, 387, 457, 2, 0, 0, '#3a2a4a'],
     ['s8', 'كبريت', 'Sulfur', 'S8', 2070, 388, 718, 2, 0, 0, '#e8d43a'],
     ['p4', 'فوسفور أبيض', 'White phosphorus', 'P4', 1823, 317, 554, null, 0, 0, '#f0e8c8'],
@@ -3066,7 +3068,7 @@
     ['k2co3', 'كربونات البوتاسيوم', 'Potassium carbonate', 'K2CO3', 2428, 1174, null, 2.5, 0, 0, '#f4f4ee'],
     ['na2s', 'كبريتيد الصوديوم', 'Sodium sulfide', 'Na2S', 1856, 1449, null, 2, 0, 0, '#e8e4c8'],
     ['fes2', 'بيريت (ذهب المجانين)', 'Pyrite', 'FeS2', 5010, 1473, null, 6.5, 0, 0, '#c8a83a'],
-    ['cac2', 'كربيد الكالسيوم', 'Calcium carbide', 'CaC2', 2220, 2433, null, 3, 0, 0, '#8a8a86'],
+    ['cac2', 'كربيد الكالسيوم', 'Calcium carbide', 'CaC2', 2220, 2430, 2570, 3, 0, 0, '#8a8a86'],
     ['sic', 'كربيد السيليكون (كربورندم)', 'Silicon carbide', 'SiC', 3210, 3003, null, 9.5, 2000, 350, '#5a6a5a'],
     ['wc', 'كربيد التنجستن', 'Tungsten carbide', 'WC', 15800, 3143, null, 9, 4000, 500, '#6a6a70'],
     ['bn', 'نيتريد البورون (مكعبي)', 'Boron nitride (cubic)', 'BN', 2100, 3243, null, 9.5, 3000, 400, '#e8e8ea', 'e'],
@@ -3091,7 +3093,7 @@
   var ROCKS = [
     ['granite', 'جرانيت', 'Granite', null, 2700, 1473, null, 6.5, 200, 15, '#9a8f86'],
     ['basalt', 'بازلت', 'Basalt', null, 3000, 1473, null, 6, 250, 20, '#4a4a50'],
-    ['limestone', 'حجر جيري', 'Limestone', 'CaCO3', 2600, 1173, null, 3, 100, 10, '#d8d4c4'],
+    ['limestone', 'حجر جيري', 'Limestone', 'CaCO3', 2700, 1173, null, 3, 100, 10, '#d8d4c4'],
     ['sandstone', 'حجر رملي', 'Sandstone', null, 2300, 1773, null, 6.5, 60, 8, '#c8b48a'],
     ['marble', 'رخام', 'Marble', 'CaCO3', 2700, 1173, null, 3.5, 120, 12, '#e8e6e0'],
     ['shale', 'طفلة (شيل)', 'Shale', null, 2400, 1773, null, 3, 50, 6, '#6a6a6a'],
@@ -3131,7 +3133,7 @@
     ['plaster', 'جبس بناء (محارة)', 'Plaster', 'CaSO4H4O2', 1300, 393, null, 2, 6, 1, '#f0eee8', 'e'],
     ['glass', 'زجاج (سيليكا صودية)', 'Soda-lime glass', 'SiO2', 2500, 973, null, 5.5, 100, 50, '#cfe4ee', 'e'],
     ['tempered', 'زجاج مقسّى', 'Tempered glass', 'SiO2', 2500, 973, null, 5.5, 170, 120, '#d8ecf4', 'e'],
-    ['asphalt', 'أسفلت', 'Asphalt', null, 2300, null, null, null, 5, 1, '#2b2b2e', 'e'],
+    ['asphalt', 'أسفلت', 'Asphalt', null, 2360, null, null, null, 5, 1, '#2b2b2e', 'e'],
     ['plywood', 'خشب أبلكاش', 'Plywood', null, 600, null, null, null, 40, 30, '#c8a878', 'e'],
     ['mdf', 'خشب MDF', 'MDF board', null, 750, null, null, null, 25, 15, '#b89a70', 'e'],
     ['gypsumboard', 'ألواح جبس', 'Gypsum board', 'CaSO4H4O2', 800, 393, null, 2, 4, 1, '#f2f0ea', 'e'],
@@ -3155,7 +3157,7 @@
     ['pp', 'پولي پروپيلين (PP)', 'Polypropylene', '(C3H6)n', 905, 438, null, null, 35, 33, '#eef0ee', 'e'],
     ['pvc', 'پولي فينيل كلوريد (PVC)', 'PVC', '(C2H3Cl)n', 1400, 453, null, null, 55, 50, '#dcdcd4', 'e'],
     ['ps', 'پولي ستيرين (PS)', 'Polystyrene', '(C8H8)n', 1050, 513, null, null, 45, 40, '#f2f2ee', 'e'],
-    ['pet', 'پولي إيثيلين تيريفتالات (PET)', 'PET', '(C10H8O4)n', 1380, 533, null, null, 80, 70, '#e8f0f0', 'e'],
+    ['pet', 'پولي إيثيلين تيريفتالات (PET)', 'PET', '(C10H8O4)n', 1380, 523, null, null, 80, 70, '#e8f0f0', 'e'],
     ['pc', 'پولي كربونات (PC)', 'Polycarbonate', '(C16H14O3)n', 1200, 498, null, null, 65, 62, '#e4ecef', 'e'],
     ['pmma', 'أكريليك (PMMA)', 'Acrylic (PMMA)', '(C5H8O2)n', 1180, 433, null, null, 70, 65, '#e8f2f4', 'e'],
     ['nylon6', 'نايلون 6', 'Nylon 6', '(C6H11NO)n', 1140, 493, null, null, 80, 75, '#f0ece2', 'e'],
@@ -3184,7 +3186,7 @@
     ['hss', 'فولاذ عالي المقاومة', 'High-strength steel', 'Fe', 7850, 1811, null, 5.5, 0, 1200, '#8a97a6', 'e'],
     ['spring_steel', 'فولاذ سوست', 'Spring steel', 'Fe', 7850, 1811, null, 5.5, 0, 1500, '#8a97a6', 'e'],
     ['tool_steel', 'فولاذ أدوات (D2)', 'Tool steel D2', 'Fe', 7700, 1690, null, 6, 0, 1800, '#7a8796', 'e'],
-    ['ss304', 'ستانلس 304', 'Stainless 304', 'Fe', 8000, 1673, null, 5.5, 0, 515, '#b8c2cc', 'e'],
+    ['ss304', 'ستانلس 304', 'Stainless 304', 'Fe', 7900, 1673, null, 5.5, 0, 515, '#b8c2cc', 'e'],
     ['ss316', 'ستانلس 316', 'Stainless 316', 'Fe', 8000, 1653, null, 5.5, 0, 580, '#b8c2cc', 'e'],
     ['duplex', 'ستانلس دوبلكس', 'Duplex stainless', 'Fe', 7800, 1723, null, 6, 0, 620, '#b0bac4', 'e'],
     ['cast_iron', 'حديد زهر رمادي', 'Grey cast iron', 'Fe', 7200, 1423, null, 5, 800, 150, '#6b7480', 'e'],
@@ -3193,7 +3195,7 @@
     ['al7075', 'ألومنيوم 7075', 'Aluminium 7075', 'Al', 2810, 908, null, 3, 0, 570, '#c2ccd6', 'e'],
     ['duralumin', 'دورالومين', 'Duralumin', 'Al', 2800, 913, null, 3, 0, 450, '#c4ced8', 'e'],
     ['ti6al4v', 'تيتانيوم Ti-6Al-4V', 'Ti-6Al-4V', 'Ti', 4430, 1933, null, 6, 0, 950, '#8e9aa6', 'e'],
-    ['inconel718', 'إنكونيل 718', 'Inconel 718', 'Ni', 8190, 1609, null, 6.5, 0, 1240, '#9fa8a2', 'e'],
+    ['inconel718', 'إنكونيل 718', 'Inconel 718', 'Ni', 8200, 1609, null, 6.5, 0, 1240, '#9fa8a2', 'e'],
     ['brass_cart', 'نحاس أصفر (خرطوش)', 'Cartridge brass', 'Cu', 8530, 1188, null, 3.5, 0, 350, '#c8a24a', 'e'],
     ['bronze_ph', 'برونز فوسفوري', 'Phosphor bronze', 'Cu', 8800, 1273, null, 4, 0, 450, '#a8763e', 'e'],
     ['cupronickel', 'نحاس نيكل', 'Cupronickel', 'Cu', 8940, 1453, null, 4, 0, 350, '#c0b8a8', 'e'],
@@ -3206,6 +3208,37 @@
     ['magnesium_az31', 'ماغنسيوم AZ31', 'Magnesium AZ31', 'Mg', 1770, 903, null, 3, 0, 260, '#b3b9bd', 'e']
   ];
 
+
+  /* ---------- مواد اتأكدت من مصدر حي (مراجعة 21 ديسمبر 2026) ---------- */
+  var VERIFIED = {
+    nacl: ['Wikipedia — Sodium chloride', 'https://en.wikipedia.org/wiki/Sodium_chloride'],
+    caco3: ['Wikipedia — Calcium carbonate', 'https://en.wikipedia.org/wiki/Calcium_carbonate'],
+    cuso45h2o: ['Wikipedia — Copper(II) sulfate', 'https://en.wikipedia.org/wiki/Copper(II)_sulfate'],
+    agno3: ['Wikipedia — Silver nitrate', 'https://en.wikipedia.org/wiki/Silver_nitrate'],
+    sio2: ['Wikipedia — Silicon dioxide', 'https://en.wikipedia.org/wiki/Silicon_dioxide'],
+    al2o3: ['Wikipedia — Aluminium oxide', 'https://en.wikipedia.org/wiki/Aluminium_oxide'],
+    tio2: ['Wikipedia — Titanium dioxide', 'https://en.wikipedia.org/wiki/Titanium_dioxide'],
+    kmno4: ['Wikipedia — Potassium permanganate', 'https://en.wikipedia.org/wiki/Potassium_permanganate'],
+    naoh: ['Wikipedia — Sodium hydroxide', 'https://en.wikipedia.org/wiki/Sodium_hydroxide'],
+    cac2: ['Wikipedia — Calcium carbide', 'https://en.wikipedia.org/wiki/Calcium_carbide'],
+    granite: ['Engineering Toolbox — Densities of solids (2.6-2.8)', 'https://www.engineeringtoolbox.com/density-solids-d_1265.html'],
+    basalt: ['Engineering Toolbox — Densities of solids (2.4-3.1)', 'https://www.engineeringtoolbox.com/density-solids-d_1265.html'],
+    limestone: ['Engineering Toolbox — Densities of solids (2.7-2.8)', 'https://www.engineeringtoolbox.com/density-solids-d_1265.html'],
+    marble: ['Engineering Toolbox — Densities of solids (2.6-2.8)', 'https://www.engineeringtoolbox.com/density-solids-d_1265.html'],
+    obsidian: ['Wikipedia — Obsidian (melt 700-1050 C)', 'https://en.wikipedia.org/wiki/Obsidian'],
+    pumice: ['Wikipedia — Pumice', 'https://en.wikipedia.org/wiki/Pumice'],
+    brick: ['Engineering Toolbox — Densities of solids (1.4-2.4)', 'https://www.engineeringtoolbox.com/density-solids-d_1265.html'],
+    asphalt: ['Engineering Toolbox — Densities of solids (compacted 2.36)', 'https://www.engineeringtoolbox.com/density-solids-d_1265.html'],
+    pe: ['Wikipedia — Polyethylene', 'https://en.wikipedia.org/wiki/Polyethylene'],
+    pp: ['Wikipedia — Polypropylene', 'https://en.wikipedia.org/wiki/Polypropylene'],
+    pvc: ['Wikipedia — Polyvinyl chloride', 'https://en.wikipedia.org/wiki/Polyvinyl_chloride'],
+    pet: ['Wikipedia — PET', 'https://en.wikipedia.org/wiki/Polyethylene_terephthalate'],
+    ptfe: ['Wikipedia — PTFE', 'https://en.wikipedia.org/wiki/Polytetrafluoroethylene'],
+    al6061: ['Wikipedia — 6061 aluminium alloy', 'https://en.wikipedia.org/wiki/6061_aluminium_alloy'],
+    ss304: ['Wikipedia — SAE 304 stainless steel', 'https://en.wikipedia.org/wiki/SAE_304_stainless_steel'],
+    inconel718: ['Wikipedia — Inconel 718', 'https://en.wikipedia.org/wiki/Inconel_718']
+  };
+
   function build(rows, cat) {
     return rows.map(function (r) {
       var flags = r[11] || '';
@@ -3215,6 +3248,9 @@
         sigmaC: r[8], sigmaT: r[9], color: r[10],
         M: r[3] ? molarMass(r[3]) : null,
         est: flags.indexOf('e') >= 0,
+        src: VERIFIED[r[0]] ? VERIFIED[r[0]][0] : 'لم تُراجع بعد',
+        srcUrl: VERIFIED[r[0]] ? VERIFIED[r[0]][1] : null,
+        verified: !!VERIFIED[r[0]],
         noData: flags.indexOf('?') >= 0
       };
     });
@@ -5183,7 +5219,7 @@
     if (m.M) sub.push('M = ' + fmt(m.M, 2) + ' g/mol');
     var h = '<div class="vcard" style="border-right-color:' + m.color + '">' +
       '<div class="vhead"><b>' + m.ar + '</b>' +
-      (m.est ? '<span class="badge w">تقديري</span>' : '') +
+      (m.verified ? '<span class="badge g">متحقَّق</span>' : (m.est ? '<span class="badge w">تقديري</span>' : '')) +
       '<span class="badge">' + m.cat + '</span></div>' +
       '<div class="vsub">' + (m.en || '') + (sub.length ? ' · ' + sub.join(' · ') : '') + '</div>' +
       '<div class="vgrid">' +
@@ -5193,7 +5229,11 @@
       '<span>صلادة موس</span><span>' + val(m.mohs, '', 1) + '</span>' +
       '<span>مقاومة الضغط</span><span>' + strength(m.sigmaC) + '</span>' +
       '<span>مقاومة الشد</span><span>' + strength(m.sigmaT) + '</span>' +
-      '</div></div>';
+      '</div>' +
+      '<div class="vsrc">المصدر: ' + (m.srcUrl
+        ? '<a href="' + m.srcUrl + '" target="_blank" rel="noopener">' + m.src + '</a>'
+        : m.src) + '</div>' +
+      '</div>';
     return h;
   }
 
@@ -5201,7 +5241,9 @@
     var list = V.search(q, cat);
     var box = $('#vault-list');
     if (!box) return;
-    var h = '<div class="note" style="margin:6px 0 10px">' + fmt(list.length, 0) + ' مادة من ' +
+    var h = '<div class="note" style="margin:6px 0 8px;line-height:1.6">القيم المتحقَّقة اتقارنت بمصدر حي (الرابط في آخر كل كارت). ' +
+      '«تقديري» = نطاق نموذجي من جداول هندسية، مش رقم واحد معتمد — للتقدير التقريبي بس.</div>';
+    h += '<div class="note" style="margin:6px 0 10px">' + fmt(list.length, 0) + ' مادة من ' +
       fmt(V.ITEMS.length, 0) + ' في الخزنة · ' + V.CATS.length + ' تصنيف</div>';
     h += list.slice(0, 120).map(card).join('');
     if (list.length > 120) {
