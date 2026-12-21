@@ -62,7 +62,10 @@
   .hud{position:absolute;inset:auto 8px 8px 8px;display:flex;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--dim);pointer-events:none}
   .chip{background:rgba(10,18,32,.75);border:1px solid var(--line);padding:4px 8px;border-radius:9px;backdrop-filter:blur(6px)}
   .chip b{color:var(--acc);font-weight:800}
-  table{width:100%;border-collapse:collapse;font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:12px;table-layout:auto}
+  th,td{white-space:nowrap;font-variant-numeric:tabular-nums}
+  td{vertical-align:middle}
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
   th,td{padding:5px 4px;border-bottom:1px solid #1d2942;text-align:right}
   th{color:var(--dim);font-weight:700;font-size:11px}
   .log{max-height:190px;overflow:auto;font-size:11.5px;line-height:1.5;color:var(--dim);display:flex;flex-direction:column;gap:4px;margin-top:8px}
@@ -232,7 +235,7 @@
 
       <aside class="panel">
         <h2>القياسات الحية</h2>
-        <table id="body-table"><thead><tr><th>الجسم</th><th>الكتلة</th><th>السرعة</th><th>الارتفاع</th><th>طاقة حركة</th></tr></thead><tbody></tbody></table>
+        <div class="tbl-wrap"><table id="body-table"><thead><tr><th>الجسم</th><th>الكتلة</th><th>السرعة</th><th>الارتفاع</th><th>طاقة حركة</th></tr></thead><tbody></tbody></table></div>
         <div class="hr"></div>
         <h2>سجل الأحداث</h2>
         <div class="log" id="lab-log"></div>
@@ -504,7 +507,7 @@
       <h2>مكتبة المواد الفيزيائية</h2>
       <input type="search" id="mat-search" placeholder="ابحث عن مادة… (فولاذ، ماء، جرانيت)">
       <div style="overflow:auto;max-height:65vh;margin-top:8px">
-        <table id="mat-table"><thead><tr><th>المادة</th><th>الكثافة</th><th>حرارة نوعية</th><th>توصيل</th><th>انصهار</th><th>ارتداد</th><th>احتكاك</th></tr></thead><tbody></tbody></table>
+        <div class="tbl-wrap"><table id="mat-table"><thead><tr><th>المادة</th><th>الكثافة</th><th>حرارة نوعية</th><th>توصيل</th><th>انصهار</th><th>ارتداد</th><th>احتكاك</th></tr></thead><tbody></tbody></table></div>
       </div>
     </div>
 
