@@ -1,0 +1,11 @@
+{
+  "appId": "com.fathy.universelab",
+  "appName": "معمل الكون",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
