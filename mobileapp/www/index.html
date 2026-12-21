@@ -64,6 +64,12 @@
   .chip b{color:var(--acc);font-weight:800}
   table{width:100%;border-collapse:collapse;font-size:12px;table-layout:auto}
   th,td{white-space:nowrap;font-variant-numeric:tabular-nums}
+  #mat-table{table-layout:fixed;font-size:11px}
+  #mat-table th{padding:5px 2px;line-height:1.25;font-weight:600}
+  #mat-table th small{display:block;font-weight:400;opacity:.55;font-size:8.5px;direction:ltr;margin-top:1px}
+  #mat-table td{padding:5px 2px}
+  #mat-table td:first-child{white-space:normal;width:74px}
+  #mat-table td.mono{white-space:nowrap;text-align:left}
   td{vertical-align:middle}
   .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
   th,td{padding:5px 4px;border-bottom:1px solid #1d2942;text-align:right}
@@ -519,7 +525,7 @@
       <h2>مكتبة المواد الفيزيائية</h2>
       <input type="search" id="mat-search" placeholder="ابحث عن مادة… (فولاذ، ماء، جرانيت)">
       <div style="overflow:auto;max-height:65vh;margin-top:8px">
-        <div class="tbl-wrap"><table id="mat-table"><thead><tr><th>المادة</th><th>الكثافة</th><th>حرارة نوعية</th><th>توصيل</th><th>انصهار</th><th>ارتداد</th><th>احتكاك</th></tr></thead><tbody></tbody></table></div>
+        <div class="tbl-wrap"><table id="mat-table"><thead><tr><th>المادة</th><th>كثافة<small>kg/m³</small></th><th>حرارة نوعية<small>J/kg·K</small></th><th>توصيل<small>W/m·K</small></th><th>انصهار<small>°C</small></th><th>ارتداد</th><th>احتكاك</th></tr></thead><tbody></tbody></table></div>
       </div>
     </div>
 
@@ -4524,7 +4530,7 @@
     tb.innerHTML = rows.map(function (m) {
       return '<tr><td><b>' + m.ar + '</b><div class="src">' + m.en + '</div></td><td class="mono">' + fmt(m.rho, 0) +
         '</td><td class="mono">' + fmt(m.cp, 0) + '</td><td class="mono">' + fmt(m.k, 2) + '</td><td class="mono">' +
-        (m.melt ? fmt(m.melt - 273.15, 0) + ' °C' : '—') + '</td><td class="mono">' + fmt(m.e, 2) + '</td><td class="mono">' + fmt(m.mu, 2) + '</td></tr>';
+        (m.melt ? fmt(m.melt - 273.15, 0) : '—') + '</td><td class="mono">' + fmt(m.e, 2) + '</td><td class="mono">' + fmt(m.mu, 2) + '</td></tr>';
     }).join('');
   }
   renderMats('');
