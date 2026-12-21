@@ -3034,7 +3034,7 @@
     ['znso4', 'كبريتات الزنك', 'Zinc sulfate', 'ZnSO4', 3540, 953, null, 2.5, 0, 0, '#f0f0ea'],
     ['na2so4', 'كبريتات الصوديوم', 'Sodium sulfate', 'Na2SO4', 2664, 1157, null, 2.5, 0, 0, '#f4f4ee'],
     ['caso4', 'كبريتات الكالسيوم (جبس لا مائي)', 'Calcium sulfate', 'CaSO4', 2960, 1723, null, 3.5, 0, 0, '#f2f0e8'],
-    ['gypsum', 'جبس (ثنائي الهيدرات)', 'Gypsum', 'CaSO4H4O2', 2310, 393, null, 2, 10, 2, '#f4f2ec'],
+    ['gypsum', 'جبس (ثنائي الهيدرات)', 'Gypsum', 'CaSO4H4O2', 2310, 393, null, 2, 10, 2, '#f4f2ec', 'v'],
     ['baso4', 'كبريتات الباريوم', 'Barium sulfate', 'BaSO4', 4480, 1853, null, 3.5, 0, 0, '#f6f6f2'],
     ['kno3', 'نترات البوتاسيوم (ملح بارود)', 'Potassium nitrate', 'KNO3', 2010, 607, null, 2, 0, 0, '#f4f4ee'],
     ['nano3', 'نترات الصوديوم', 'Sodium nitrate', 'NaNO3', 2260, 581, null, 2, 0, 0, '#f4f4f0'],
@@ -3125,13 +3125,13 @@
 
   /* ---------- مواد بناء ---------- */
   var BUILD = [
-    ['concrete', 'خرسانة (C25)', 'Concrete', null, 2400, null, null, null, 25, 2.5, '#b0aea8'],
+    ['concrete', 'خرسانة (C25)', 'Concrete', null, 2400, null, null, null, 25, 2.5, '#b0aea8', 'v'],
     ['concrete40', 'خرسانة (C40)', 'Concrete C40', null, 2450, null, null, null, 40, 3.5, '#a8a6a0', 'e'],
-    ['rcc', 'خرسانة مسلحة', 'Reinforced concrete', null, 2500, null, null, null, 30, 120, '#9a9892', 'e'],
+    ['rcc', 'خرسانة مسلحة', 'Reinforced concrete', null, 2500, null, null, null, 30, 120, '#9a9892'],
     ['brick', 'طوب طيني محروق', 'Brick', null, 1900, 1473, null, 3, 20, 2, '#9a4a32'],
     ['mortar', 'مونة أسمنتية', 'Cement mortar', null, 2000, null, null, null, 15, 1.5, '#b8b6b0', 'e'],
     ['plaster', 'جبس بناء (محارة)', 'Plaster', 'CaSO4H4O2', 1300, 393, null, 2, 6, 1, '#f0eee8', 'e'],
-    ['glass', 'زجاج (سيليكا صودية)', 'Soda-lime glass', 'SiO2', 2500, 973, null, 5.5, 100, 50, '#cfe4ee', 'e'],
+    ['glass', 'زجاج (سيليكا صودية)', 'Soda-lime glass', 'SiO2', 2520, 973, null, 5.5, 100, 50, '#cfe4ee'],
     ['tempered', 'زجاج مقسّى', 'Tempered glass', 'SiO2', 2500, 973, null, 5.5, 170, 120, '#d8ecf4', 'e'],
     ['asphalt', 'أسفلت', 'Asphalt', null, 2360, null, null, null, 5, 1, '#2b2b2e', 'e'],
     ['plywood', 'خشب أبلكاش', 'Plywood', null, 600, null, null, null, 40, 30, '#c8a878', 'e'],
@@ -3194,7 +3194,7 @@
     ['al6061', 'ألومنيوم 6061', 'Aluminium 6061', 'Al', 2700, 855, null, 3, 0, 310, '#c9d3dc', 'e'],
     ['al7075', 'ألومنيوم 7075', 'Aluminium 7075', 'Al', 2810, 908, null, 3, 0, 570, '#c2ccd6', 'e'],
     ['duralumin', 'دورالومين', 'Duralumin', 'Al', 2800, 913, null, 3, 0, 450, '#c4ced8', 'e'],
-    ['ti6al4v', 'تيتانيوم Ti-6Al-4V', 'Ti-6Al-4V', 'Ti', 4430, 1933, null, 6, 0, 950, '#8e9aa6', 'e'],
+    ['ti6al4v', 'تيتانيوم Ti-6Al-4V', 'Ti-6Al-4V', 'Ti', 4430, 1877, null, 6, 0, 950, '#8e9aa6', 'e'],
     ['inconel718', 'إنكونيل 718', 'Inconel 718', 'Ni', 8200, 1609, null, 6.5, 0, 1240, '#9fa8a2', 'e'],
     ['brass_cart', 'نحاس أصفر (خرطوش)', 'Cartridge brass', 'Cu', 8530, 1188, null, 3.5, 0, 350, '#c8a24a', 'e'],
     ['bronze_ph', 'برونز فوسفوري', 'Phosphor bronze', 'Cu', 8800, 1273, null, 4, 0, 450, '#a8763e', 'e'],
@@ -3236,7 +3236,12 @@
     ptfe: ['Wikipedia — PTFE', 'https://en.wikipedia.org/wiki/Polytetrafluoroethylene'],
     al6061: ['Wikipedia — 6061 aluminium alloy', 'https://en.wikipedia.org/wiki/6061_aluminium_alloy'],
     ss304: ['Wikipedia — SAE 304 stainless steel', 'https://en.wikipedia.org/wiki/SAE_304_stainless_steel'],
-    inconel718: ['Wikipedia — Inconel 718', 'https://en.wikipedia.org/wiki/Inconel_718']
+    inconel718: ['Wikipedia — Inconel 718', 'https://en.wikipedia.org/wiki/Inconel_718'],
+    glass: ['Wikipedia — Soda-lime glass (2.52 g/cm3)', 'https://en.wikipedia.org/wiki/Soda%E2%80%93lime_glass'],
+    ti6al4v: ['MatWeb — Ti-6Al-4V annealed (4.43 g/cc, 1604-1660 C)', 'https://www.matweb.com/search/datasheet_print.aspx?matguid=a0655d261898456b958e5f825ae85390'],
+    gypsum: ['Webmineral — Gypsum (SG 2.31)', 'https://www.webmineral.com/data/Gypsum.shtml'],
+    concrete: ['CivilToday — Density of concrete (2400 kg/m3)', 'https://civiltoday.com/civil-engineering-materials/concrete/361-density-of-concrete'],
+    rcc: ['CivilToday — Density of concrete (RCC 2500 kg/m3)', 'https://civiltoday.com/civil-engineering-materials/concrete/361-density-of-concrete']
   };
 
   function build(rows, cat) {
@@ -4064,6 +4069,26 @@
     { label: 'مواد أخرى', test: function () { return true; } }
   ];
 
+
+  /* ---------- جسر الخزنة الكبيرة: مادة من الخزنة → نوع كيميائي بنفس الصيغة ---------- */
+  function vaultItem(vaultId) {
+    var V = window.UL.Vault;
+    if (!V) return null;
+    return V.ITEMS.find(function (x) { return x.id === vaultId; }) || null;
+  }
+  function vaultSpecies(vaultId) {
+    var v = vaultItem(vaultId);
+    if (!v || !v.formula) return null;
+    var f = v.formula.replace(/\s+/g, '');
+    var keys = Object.keys(C.SUB).filter(function (k) {
+      var sp = C.SUB[k];
+      return sp.f && sp.f.replace(/\s+/g, '') === f;
+    });
+    if (!keys.length) return null;
+    var solid = keys.filter(function (k) { return /\(s\)$/.test(k); });
+    return solid[0] || keys[0];
+  }
+
   function fillSelect(sel, filter) {
     var val = sel.value;
     sel.innerHTML = '';
@@ -4086,7 +4111,26 @@
       });
       sel.appendChild(og);
     });
-    if (val && C.byId(val)) sel.value = val;
+    var V = window.UL.Vault;
+    if (V) {
+      var fq = (filter || '').trim().toLowerCase();
+      var vitems = V.ITEMS.filter(function (m) {
+        if (!fq) return true;
+        return (m.ar + ' ' + m.en + ' ' + (m.formula || '')).toLowerCase().indexOf(fq) >= 0;
+      });
+      if (vitems.length) {
+        var vg = document.createElement('optgroup');
+        vg.label = 'الخزنة الكبيرة — ' + vitems.length + ' مادة';
+        vitems.slice(0, 200).forEach(function (m) {
+          var o = document.createElement('option');
+          o.value = 'v:' + m.id;
+          o.textContent = m.ar + (m.formula ? '  (' + m.formula + ')' : '') + (m.cat ? ' · ' + m.cat : '');
+          vg.appendChild(o);
+        });
+        sel.appendChild(vg);
+      }
+    }
+    if (val && (C.byId(val) || val.indexOf('v:') === 0)) sel.value = val;
   }
 
   fillSelect($('#a-select'));
@@ -4168,6 +4212,23 @@
     var env = { T: tempC + 273.15, P: pressAtm * 101325 };
 
     var out = $('#chem-out');
+    var vaultA = aId.indexOf('v:') === 0 ? vaultItem(aId.slice(2)) : null;
+    var vaultB = bId.indexOf('v:') === 0 ? vaultItem(bId.slice(2)) : null;
+    if (vaultA) aId = vaultSpecies(vaultA.id) || aId;
+    if (vaultB) bId = vaultSpecies(vaultB.id) || bId;
+    if (aId.indexOf('v:') === 0 || bId.indexOf('v:') === 0) {
+      var vm = aId.indexOf('v:') === 0 ? vaultA : vaultB;
+      out.innerHTML = '<h2>النتيجة</h2>' +
+        '<div class="prod"><div class="sw" style="background:' + vm.color + '"></div><div><b>' + vm.ar + '</b> ' +
+        '<span class="src">' + (vm.formula || vm.cat) + '</span></div></div>' +
+        '<div class="badge w" style="display:inline-block;margin:8px 0">مفيش تفاعل معروف في قاعدة البيانات</div>' +
+        '<div class="note">المادة موجودة في الخزنة الكبيرة بخصائصها (كثافة ' + fmt(vm.rho, 0) + ' kg/m³)، ' +
+        'بس مفيش تفاعل مسجّل ليها في قاعدة التفاعلات — والمحرك مش بيخترع نواتج.</div>' +
+        '<div class="note" style="margin-top:6px">جرّب مادة بصيغة كيميائية من الخزنة (أكسيد الكالسيوم، كبريتات النحاس، ' +
+        'كربونات الكالسيوم) أو من قايمة المواد الكيميائية.</div>';
+      A.blip();
+      return;
+    }
     var A_ = C.byId(aId), B_ = C.byId(bId);
     if (!A_ || !B_) { out.innerHTML = '<h2>النتيجة</h2><div class="note">اختار مادتين من القايمة.</div>'; return; }
 
