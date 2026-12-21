@@ -32,7 +32,7 @@
     box-shadow:0 3px 0 rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.05);transition:.15s}
   .tab-btn.active{color:#06251f;background:linear-gradient(180deg,#5ff0d8,#22b9a5);border-color:#22b9a5;
     box-shadow:0 3px 0 #0f7c6d, 0 8px 20px rgba(34,185,165,.3)}
-  main{padding:8px 12px 90px;max-width:1400px;margin:0 auto}
+  main{padding:8px 12px 90px;max-width:1240px;margin:0 auto}
   .tab{display:none}
   .tab.active{display:block;animation:fade .2s ease}
   @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -57,8 +57,9 @@
   button.b.danger{background:linear-gradient(180deg,#ff8a8a,#d64545);color:#2a0000;border-color:#d64545;box-shadow:0 3px 0 #8f2626}
   .grid{display:grid;gap:10px;grid-template-columns:1fr}
   @media(min-width:900px){.grid.lab{grid-template-columns:280px 1fr 300px}.grid.chem{grid-template-columns:1fr 1fr}}
-  .stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#050a14;box-shadow:var(--shadow)}
+  .stage{position:relative;align-self:start;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#050a14;box-shadow:var(--shadow)}
   canvas{display:block;width:100%;height:56vh;min-height:280px;max-height:560px;touch-action:none}
+  @media(min-width:900px){canvas{height:62vh;min-height:360px;max-height:620px}}
   .hud{position:absolute;inset:auto 8px 8px 8px;display:flex;gap:6px;flex-wrap:wrap;font-size:11px;color:var(--dim);pointer-events:none}
   .chip{background:rgba(10,18,32,.75);border:1px solid var(--line);padding:4px 8px;border-radius:9px;backdrop-filter:blur(6px)}
   .chip b{color:var(--acc);font-weight:800}
@@ -92,6 +93,7 @@
   .badge.w{background:rgba(255,184,77,.15);color:var(--warn);border-color:rgba(255,184,77,.35)}
   .badge.b{background:rgba(255,107,107,.15);color:var(--bad);border-color:rgba(255,107,107,.35)}
   .note{font-size:11.5px;color:var(--dim);line-height:1.6}
+  .ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}
   .note ul{line-height:1.75;padding-inline-start:16px;margin:0}
   .note li{margin-bottom:7px}
   .note li:last-child{margin-bottom:0}
@@ -508,7 +510,7 @@
   <!-- ============ الجدول الدوري ============ -->
   <section class="tab" id="tab-periodic">
     <div class="panel">
-      <h2>الجدول الدوري — 118 عنصر</h2>
+      <h2>الجدول الدوري — <span class="ltr">118</span> عنصر</h2>
       <div class="ptable-wrap">
         <div class="ptable" id="ptable"></div>
       </div>
@@ -2584,14 +2586,14 @@
         objects: [
           { kind: 'sphere', r: 0.05, x: 0, y: 0.05, z: 0, mat: { color: [0.62, 0.66, 0.72], metal: 1, rough: 0.25 } }
         ],
-        note: 'كرة فولاذ قطرها 10 سم — وزنها 4.11 كجم بكثافة 7850 kg/m³.'
+        note: 'كرة فولاذ قطرها ⁦10⁩ سم، وزنها ⁦4.11 kg⁩ بكثافة ⁦7850 kg/m³⁩.'
       },
       {
         id: 'brick', ar: 'طوبة 25×12×6 سم',
         objects: [
           { kind: 'box', w: 0.25, h: 0.06, d: 0.12, x: 0, y: 0.03, z: 0, mat: { color: [0.63, 0.33, 0.25], metal: 0, rough: 0.85 } }
         ],
-        note: 'طوبة قياسية 25×12×6 سم (2.5 كجم تقريبًا بكثافة 1920).'
+        note: 'طوبة قياسية ⁦25×12×6 cm⁩، وزنها ⁦2.5 kg⁩ تقريبًا بكثافة ⁦1920 kg/m³⁩.'
       },
       {
         id: 'human', ar: 'مرجع بشري مبسط 1.75 م',
@@ -4985,7 +4987,7 @@
         '<div class="badge ' + p.sevClass + '">' + p.sev + '</div>' +
         '</div></div>';
     });
-    h += '<div class="note" style="margin-top:6px">الفيزياء: حفظ الزخم + معامل ارتداد 0.12 (تصادم شبه عديم الارتداد). قمة التباطؤ = 2 × متوسط التباطؤ من v² = 2ad على مسافة انضغاط المركبة.</div>';
+    h += '<div class="note" style="margin-top:6px">الفيزياء: حفظ الزخم + معامل ارتداد 0.12 (تصادم شبه عديم الارتداد). قمة التباطؤ ≈ ضعف المتوسط، ومحسوبة من <span class="ltr">v² = 2 a d</span> على مسافة انضغاط المركبة.</div>';
     h += '<div class="src" style="margin-top:6px">الكتل من مواصفات الفئات المنشورة. تصنيف الشدة تقريبي حسب أدبيات Δv الشائعة (15/30/50 كم/س)، مش تقييم طبي.</div>';
     $('#cr-out').innerHTML = h;
     animate(r, mode);
