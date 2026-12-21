@@ -3680,7 +3680,7 @@
   var fmt = function (v, d) {
     if (v == null || !isFinite(v)) return '—';
     var a = Math.abs(v);
-    if (a === 0) return '0';
+    if (a < 1e-12) return '0';
     var dec = d == null ? 2 : d;
     // أرقام عادية: أقل من 1e12 — تتكتب كاملة بفواصل آلاف
     if (a < 1e12 && a >= 1e-3) {
@@ -4640,7 +4640,7 @@
     var h = '<div class="k">' +
       '<span>الحالة عند ' + fmt(T1 - 273.15, 0) + ' °C</span><span>' + s1.state + '</span>' +
       '<span>الحالة عند ' + fmt(T2 - 273.15, 0) + ' °C</span><span>' + s2.state + '</span>' +
-      '<span>نقطة الانصهار</span><span>' + (m.melt ? fmt(m.melt - 273.15, 0) + ' °C' : 'غير متاح') + '</span>' +
+      '<span>نقطة الانصهار</span><span>' + (m.melt ? fmt(m.melt - 273.15 + 0, 0).replace('-0','0') + ' °C' : 'غير متاح') + '</span>' +
       '<span>نقطة الغليان (عند الضغط المحدد)</span><span>' + (s1.TbEff ? fmt(s1.TbEff - 273.15, 0) + ' °C' : 'غير متاح') + '</span>' +
       '<span>الطاقة اللازمة</span><span>' + fmt(en.Q / 1000, 1) + ' kJ</span>' +
       '</div>';
