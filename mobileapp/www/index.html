@@ -131,6 +131,14 @@
 .vsrc{font-size:9.5px;color:#7f93ad;margin-top:6px;padding-top:5px;border-top:1px solid rgba(255,255,255,.06)}
 .vsrc a{color:#5ec9e0;text-decoration:none}
 </style>
+<style id="rx-css">
+.rxrow{display:block;width:100%;text-align:right;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);
+ border-radius:10px;padding:8px 10px;margin-bottom:6px;font-family:inherit;cursor:pointer;color:#dbe6f7}
+.rxrow:hover{border-color:rgba(45,212,191,.5);background:rgba(45,212,191,.08)}
+.rxeq{display:block;direction:ltr;text-align:right;font-size:12px;color:#9fe8d8;margin-bottom:3px}
+.rxmeta{display:block;font-size:10.5px;color:#8fa3bd}
+.rxmeta b{color:#dbe6f7}
+</style>
 </head>
 <body>
 <header>
@@ -259,6 +267,12 @@
         <h2>النتيجة</h2>
         <div class="note">اختار مادتين واضغط «اخلط ونفّذ». هتلاقي المعادلة، النواتج بألوانها وأحجامها، الحرارة، ومعدل السرعة.</div>
       </div>
+    </div>
+    <div class="panel" style="margin-top:10px">
+      <h2>فهرس التفاعلات</h2>
+      <input type="search" id="rx-q" placeholder="ابحث في كل التفاعلات… (احتراق، ماء، H2SO4)">
+      <div id="rx-cats" class="cs-legend" style="margin-top:8px"></div>
+      <div id="rx-list" style="margin-top:8px;max-height:60vh;overflow:auto"></div>
     </div>
   </section>
 
@@ -444,6 +458,8 @@
       <div id="rl-out" style="margin-top:8px"></div>
       <div class="src" style="margin-top:6px">V(t)=V₀(1−e^(−t/RC)) · I(t)=(V/R)(1−e^(−Rt/L)) — حل المعادلة التفاضلية.</div>
     </div>
+
+
   </section>
 
   <!-- ============ الجدول الدوري ============ -->
@@ -1574,6 +1590,7 @@
 
   function byId(id) { return SUB[id] || null; }
 
+
   /* ---------- سلسلة النشاط الكيميائي للفلزات ---------- */
   var ACTIVITY = ['K', 'Na', 'Ca', 'Mg', 'Al', 'Zn', 'Fe', 'Pb', 'Cu', 'Ag', 'Hg', 'Au'];
   function activityIndex(id) {
@@ -1705,6 +1722,74 @@
       r: [['Cu', 1], ['HNO3_aq', 4]], p: [['CuNO32', 1], ['NO2', 2], ['H2O', 2]], rate: 'سريع', timeS: 20,
       reason: 'الحمض النيتريك مؤكسد قوي، بيحل النحاس وينتج غاز بني (NO₂).', safety: 'أبخرة سامة.' }
   ];
+
+  /* ---------- مصدر واحد للتفاعلات: CURATED + DATA.REACTIONS بعد التطبيع ودمج التكرار ---------- */
+  function normId(raw) {
+    if (SUB[raw]) return raw;
+    var m = /^(.+)\(([a-z]+)\)$/.exec(raw);
+    if (!m) return null;
+    var base = m[1], st = m[2];
+    if (SUB[base]) return base;
+    if (SUB[base + '_' + st]) return base + '_' + st;
+    return null;
+  }
+  function rxKey(r, p) {
+    return r.map(function (x) { return x[0] + ':' + x[1]; }).sort().join('+') + '>' +
+           p.map(function (x) { return x[0] + ':' + x[1]; }).sort().join('+');
+  }
+  function catOf(r) {
+    var t = (r.type || '') + ' ' + (r.ar || '');
+    if (/احتراق/.test(t)) return 'احتراق';
+    if (/تعادل/.test(t)) return 'تعادل';
+    if (/ترسيب/.test(t)) return 'ترسيب';
+    if (/تحلل|تفكك/.test(t)) return 'تحلل';
+    if (/أكسدة|اختزال|ثرمايت/.test(t)) return 'أكسدة واختزال';
+    if (/إحلال/.test(t)) return 'إحلال';
+    return 'تفاعلات أخرى';
+  }
+  var ALL = CURATED.slice();
+  var seenKeys = {};
+  ALL.forEach(function (r) {
+    r.cat = catOf(r);
+    seenKeys[rxKey(r.r, r.p)] = r;
+  });
+  (U.DATA && U.DATA.REACTIONS ? U.DATA.REACTIONS : []).forEach(function (d) {
+    var r = [], p = [], bad = false;
+    d.reactants.forEach(function (x) { var id = normId(x[0]); if (!id) { bad = true; return; } r.push([id, x[1]]); });
+    d.products.forEach(function (x) { var id = normId(x[0]); if (!id) { bad = true; return; } p.push([id, x[1]]); });
+    if (bad || !r.length || !p.length) return;
+    var k = rxKey(r, p);
+    if (seenKeys[k]) {
+      var e = seenKeys[k];
+      if (!e.reason && d.note) e.reason = d.note;
+      if (!e.src && d.src) e.src = d.src;
+      if (e.timeS == null && d.timeS) e.timeS = d.timeS;
+      if (!e.safety && d.safety) e.safety = d.safety;
+      return;
+    }
+    var entry = {
+      id: d.id, a: r[0][0], b: r[1] ? r[1][0] : r[0][0], ar: d.ar,
+      type: d.type || 'تفاعل', r: r, p: p, rate: d.rate || 'متوسط',
+      timeS: d.timeS != null ? d.timeS : null, reason: d.note || '', cond: {},
+      src: d.src || null, safety: d.safety || null
+    };
+    if (d.needs === 'water') entry.cond.needs = 'water';
+    if (d.needs === 'catalyst') entry.cond.catalyst = 'عامل مساعد';
+    if (d.minTempC) entry.cond.igniteC = d.minTempC;
+    entry.cat = catOf(entry);
+    ALL.push(entry);
+    seenKeys[k] = entry;
+  });
+  function allReactions() { return ALL; }
+  function searchReactions(q, cat) {
+    q = (q || '').trim().toLowerCase();
+    return ALL.filter(function (r) {
+      if (cat && cat !== 'all' && r.cat !== cat) return false;
+      if (!q) return true;
+      var names = r.r.concat(r.p).map(function (x) { return (SUB[x[0]] ? SUB[x[0]].ar + ' ' + SUB[x[0]].f : x[0]); }).join(' ');
+      return ((r.ar || '') + ' ' + (r.type || '') + ' ' + names).toLowerCase().indexOf(q) >= 0;
+    });
+  }
 
   /* بعض المواد المساعدة اللي محتاجينها */
   [['LiOH', 'LiOH', 'هيدروكسيد الليثيوم', 's', -484.9, 49.6, 1460, '#f2f5f6', ['base']],
@@ -1878,7 +1963,7 @@
   /* ---------- محرك الخلط: تفاعلات مسجّلة + قواعد ---------- */
   function findCurated(a, b) {
     var out = [];
-    CURATED.forEach(function (r) {
+    ALL.forEach(function (r) {
       var rs = r.r.map(function (x) { return x[0]; });
       var hasA = rs.indexOf(a) >= 0, hasB = rs.indexOf(b) >= 0;
       if (hasA && hasB) {
@@ -2079,7 +2164,7 @@
   }
 
   U.Chem = {
-    SUB: SUB, LIST: LIST, CURATED: CURATED,
+    SUB: SUB, LIST: LIST, CURATED: CURATED, ALL: ALL, allReactions: allReactions, searchReactions: searchReactions, catOf: catOf,
     molarMass: molarMass, parseFormula: parseFormula,
     combine: combine, solve: solve, equation: equation,
     enthalpy: enthalpy, estimateRate: estimateRate,
@@ -5339,6 +5424,87 @@
       render();
     });
   });
+  render();
+})();
+
+</script>
+<script>
+/* ============================================================
+   مِعمل الكون — فهرس التفاعلات: بحث + فلترة بالتصنيف
+   ============================================================ */
+(function () {
+  'use strict';
+  var U = window.UL, C = U.Chem;
+  var $ = function (s) { return document.querySelector(s); };
+  var fmt = window.LAB.fmt;
+  var q = '', cat = 'all';
+
+  var box = $('#rx-list');
+  if (!box) return;
+
+  var cats = ['all'].concat(Object.keys(C.ALL.reduce(function (m, r) { m[r.cat] = 1; return m; }, {})));
+
+  function chips() {
+    var el = $('#rx-cats');
+    el.innerHTML = cats.map(function (c) {
+      var label = c === 'all' ? 'الكل (' + C.ALL.length + ')' : c + ' (' + C.ALL.filter(function (r) { return r.cat === c; }).length + ')';
+      return '<button class="cs-chip' + (c === cat ? ' on' : '') + '" data-cat="' + c + '">' + label + '</button>';
+    }).join('');
+    el.querySelectorAll('[data-cat]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        cat = b.getAttribute('data-cat');
+        window.LabAudio.blip();
+        render();
+      });
+    });
+  }
+
+  function formula(r) {
+    var eq = '';
+    r.r.forEach(function (x, i) {
+      var s = C.SUB[x[0]];
+      eq += (i ? ' + ' : '') + (x[1] > 1 ? x[1] : '') + (s ? s.f : x[0]);
+    });
+    eq += ' -> ';
+    r.p.forEach(function (x, i) {
+      var s = C.SUB[x[0]];
+      eq += (i ? ' + ' : '') + (x[1] > 1 ? x[1] : '') + (s ? s.f : x[0]);
+    });
+    return eq;
+  }
+
+  function render() {
+    chips();
+    var list = C.searchReactions(q, cat);
+    var h = '<div class="note" style="margin:6px 0 10px">' + fmt(list.length, 0) + ' تفاعل من ' + fmt(C.ALL.length, 0) + '</div>';
+    h += list.map(function (r) {
+      var idx = C.ALL.indexOf(r);
+      return '<button class="rxrow" data-i="' + idx + '">' +
+        '<span class="rxeq">' + formula(r) + '</span>' +
+        '<span class="rxmeta"><b>' + r.ar + '</b>' +
+        (r.type ? ' · ' + r.type : '') +
+        (r.rate ? ' · ' + r.rate : '') + '</span></button>';
+    }).join('');
+    if (!list.length) h += '<div class="note">مفيش تفاعل بالكلمة دي. جرّب «ماء» أو «احتراق» أو صيغة زي H2SO4.</div>';
+    box.innerHTML = h;
+    box.querySelectorAll('[data-i]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var r = C.ALL[+b.getAttribute('data-i')];
+        var aSel = $('#a-select'), bSel = $('#b-select');
+        if (!aSel || !bSel) return;
+        aSel.value = r.r[0][0];
+        bSel.value = r.r[1] ? r.r[1][0] : r.r[0][0];
+        window.LabAudio.init(); window.LabAudio.resume();
+        var runBtn = $('#run-chem');
+        if (runBtn) runBtn.click();
+        var out = $('#chem-out');
+        if (out && out.scrollIntoView) out.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+  }
+
+  var qEl = $('#rx-q');
+  if (qEl) qEl.addEventListener('input', function () { q = this.value; render(); });
   render();
 })();
 

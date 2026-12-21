@@ -18,21 +18,13 @@ function mapId(raw) {
 }
 
 var bad = [], okCount = 0, noHeat = 0, skipped = [];
-globalThis.UL.DATA.REACTIONS.forEach(function (raw) {
-  var a0 = mapId(raw.reactants[0][0]);
-  var b0 = raw.reactants[1] ? mapId(raw.reactants[1][0]) : a0;
-  if (!a0 || !b0) { skipped.push((raw.ar || raw.id) + ' (نوع مش موجود في القاعدة)'); return; }
-  var opts = {};
-  if (raw.needs === 'catalyst') opts.catalyst = true;
-  if (raw.needs === 'heat') opts.heat = true;
-  if (raw.needs === 'ignite') opts.ignite = true;
-  var comb = C.combine(a0, b0, opts);
-  if (!comb.ok) { skipped.push((raw.ar || raw.id) + ' (' + comb.reason + ')'); return; }
-  var rxn = comb.reaction;
+C.ALL.forEach(function (rxn) {
   var am = {};
   rxn.r.forEach(function (x) { am[x[0]] = 100; });
-  var res = C.solve(rxn, am, { env: { T: 298.15, P: 101325 }, waterKg: 1 });
-  var name = raw.ar || raw.id;
+  var opts = { env: { T: 298.15, P: 101325 }, waterKg: 1 };
+  if (rxn.cond && rxn.cond.catalyst) opts.catalyst = true;
+  var res = C.solve(rxn, am, opts);
+  var name = rxn.ar || rxn.id;
   if (!res.ok) { bad.push([name, 'solve failed: ' + res.reason]); return; }
 
   var relMass = Math.abs(res.massIn - res.massOut) / Math.max(res.massIn, 1e-9);
@@ -53,13 +45,11 @@ globalThis.UL.DATA.REACTIONS.forEach(function (raw) {
   }
 
   if (!(res.extent > 0)) bad.push([name, 'مدى التفاعل مش موجب']);
-  res.products.forEach(function (p) {
-    if (!(p.mass >= 0)) bad.push([name, 'كتلة ناتج سالبة: ' + p.sp.f]);
-  });
+  res.products.forEach(function (p) { if (!(p.mass >= 0)) bad.push([name, 'كتلة ناتج سالبة: ' + p.sp.f]); });
   okCount++;
 });
 
-console.log('تفاعلات مفحوصة: ' + globalThis.UL.DATA.REACTIONS.length + ' · سليمة: ' + okCount + ' · بدون بيانات حرارة: ' + noHeat);
+console.log('تفاعلات مفحوصة: ' + C.ALL.length + ' · سليمة: ' + okCount + ' · بدون بيانات حرارة: ' + noHeat);
 if (skipped.length) { console.log('مش اتحلّت (محتاجة مراجعة):'); skipped.forEach(function (x) { console.log('  - ' + x); }); }
 if (bad.length) {
   console.log('\nمشاكل (' + bad.length + '):');
