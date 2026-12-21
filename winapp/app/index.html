@@ -33,6 +33,17 @@
   .tab-btn.active{color:#06251f;background:linear-gradient(180deg,#5ff0d8,#22b9a5);border-color:#22b9a5;
     box-shadow:0 3px 0 #0f7c6d, 0 8px 20px rgba(34,185,165,.3)}
   main{padding:8px 12px 90px;max-width:1240px;margin:0 auto}
+  .row+.row{margin-top:10px}
+  @media(max-width:520px){
+    header{padding:9px 10px 2px;gap:5px}
+    .logo{width:34px;height:34px;border-radius:11px}
+    h1{font-size:17px}
+    .sub{font-size:11px;line-height:1.45}
+    nav.tabs{gap:5px;padding:4px 0 2px}
+    .tab-btn{padding:7px 10px;font-size:12px;border-radius:11px}
+    main{padding:6px 9px 80px}
+    .panel{padding:10px;border-radius:15px}
+  }
   .tab{display:none}
   .tab.active{display:block;animation:fade .2s ease}
   @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
@@ -56,7 +67,10 @@
   button.b.warn{background:linear-gradient(180deg,#ffcf7a,#e09a2b);color:#2b1b00;border-color:#e09a2b;box-shadow:0 3px 0 #9c6a14}
   button.b.danger{background:linear-gradient(180deg,#ff8a8a,#d64545);color:#2a0000;border-color:#d64545;box-shadow:0 3px 0 #8f2626}
   .grid{display:grid;gap:10px;grid-template-columns:1fr}
+  .grid>*{min-width:0}
+  .panel{min-width:0}
   @media(min-width:900px){.grid.lab{grid-template-columns:280px 1fr 300px}.grid.chem{grid-template-columns:1fr 1fr}}
+  @media(max-width:899px){.grid.lab>.stage{order:-1}}
   .stage{position:relative;align-self:start;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#050a14;box-shadow:var(--shadow)}
   canvas{display:block;width:100%;height:56vh;min-height:280px;max-height:560px;touch-action:none}
   @media(min-width:900px){canvas{height:62vh;min-height:360px;max-height:620px}}
@@ -73,8 +87,24 @@
   #mat-table td:first-child{white-space:normal;width:88px;line-height:1.35}
   #mat-table td.mono{white-space:nowrap;text-align:center}
   #mat-table .src{font-size:9px;opacity:.55;direction:ltr;text-align:right}
+  @media(max-width:420px){
+    #mat-table{font-size:10px}
+    #mat-table th{font-size:9.5px;padding:5px 1px}
+    #mat-table td{padding:4px 1px}
+    #mat-table td:first-child{width:78px;font-size:10.5px}
+    #mat-table .src{font-size:8px}
+  }
   td{vertical-align:middle}
   .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #circ-table{min-width:430px}
+  #circ-table th,#circ-table td{white-space:nowrap;padding:6px 5px;font-size:11px}
+  #circ-table td:first-child{font-size:11.5px}
+  @media(max-width:420px){
+    #circ-table{min-width:0;table-layout:auto}
+    #circ-table th,#circ-table td{font-size:9.5px;padding:5px 2px}
+    #circ-table td:first-child{font-size:10px}
+    #circ-table th:first-child,#circ-table td:first-child{max-width:86px;white-space:normal;line-height:1.25}
+  }
   th,td{padding:5px 4px;border-bottom:1px solid #1d2942;text-align:right}
   th{color:var(--dim);font-weight:700;font-size:11px}
   .log{max-height:190px;overflow:auto;font-size:11.5px;line-height:1.5;color:var(--dim);display:flex;flex-direction:column;gap:4px;margin-top:8px}
@@ -106,14 +136,16 @@
   .reflist b{display:block;color:#e8eef7;font-size:12px;letter-spacing:.2px}
   .reflist .rd{display:block;margin:2px 0 3px;color:var(--dim);font-size:11.5px;line-height:1.7}
   .reflist a{font-size:11px}
+  .ptable-wrap{direction:ltr}
+  .ptable-wrap>.hint{direction:rtl}
   .ptable{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:3px;direction:ltr}
   @media(max-width:700px){.ptable{gap:2px}}
   .el{aspect-ratio:1;border-radius:6px;border:1px solid rgba(255,255,255,.12);display:flex;flex-direction:column;
     align-items:center;justify-content:center;font-size:9px;line-height:1.05;cursor:pointer;color:#08111c;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 2px 4px rgba(0,0,0,.4);overflow:hidden}
-  @media(max-width:700px){.el{font-size:6.5px;border-radius:4px}}
+  @media(max-width:700px){.el{font-size:8px;border-radius:4px;padding:1px}}
   .el b{font-size:11px;font-weight:800}
-  @media(max-width:700px){.el b{font-size:7px}}
+  @media(max-width:700px){.el b{font-size:10.5px}}
   .el.sel{outline:2px solid #fff;outline-offset:1px}
   .legend{display:flex;gap:8px;flex-wrap:wrap;font-size:10.5px;color:var(--dim);margin-top:8px}
   .legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-inline-end:4px;vertical-align:-1px}
@@ -176,8 +208,8 @@
 .ptable-wrap{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;padding:2px 0 8px}
 .ptable-wrap::-webkit-scrollbar{height:6px}
 .ptable-wrap::-webkit-scrollbar-thumb{background:rgba(45,212,191,.35);border-radius:99px}
-.ptable{min-width:660px}
-.scroll-hint{display:none;margin-top:6px}
+.ptable{min-width:700px}
+.scroll-hint{display:none;margin-top:6px;white-space:normal;overflow:visible}
 @media(max-width:760px){.scroll-hint{display:block}}
 </style>
 </head>
@@ -330,11 +362,11 @@
   <section class="tab" id="tab-cosmos">
     <div class="panel">
       <h2>مسطرة الكون</h2>
-      <canvas id="cs-ladder" style="width:100%;height:240px;border-radius:12px;background:#070c16;display:block"></canvas>
+      <canvas id="cs-ladder" style="width:100%;height:215px;border-radius:12px;background:#070c16;display:block"></canvas>
       <label class="f" style="margin-top:10px">قرّب على أي حجم<div id="cs-zoom-label" class="note" style="margin:4px 0 6px">—</div>
         <input type="range" id="cs-zoom" min="0" max="27" step="0.1" value="1" style="width:100%">
       </label>
-      <div class="note">المسطرة لوغاريتمية: كل علامة = 10 أضعاف اللي قبلها. من 1 متر لحد 88 مليار سنة ضوئية.</div>
+      <div class="note">الشريط العلوي = المدى الكامل من 1 متر لحد 88 مليار سنة ضوئية. المسطرة الكبيرة بتقرب على الحجم اللي تختاره، وكل علامة = 10 أضعاف اللي قبلها.</div>
     </div>
 
     <div class="panel">
@@ -514,7 +546,7 @@
       <div class="ptable-wrap">
         <div class="ptable" id="ptable"></div>
       </div>
-      <div class="note scroll-hint">اسحب الجدول أفقيًا لو مش ظاهر كله ←</div>
+      <div class="note scroll-hint">اسحب الجدول لليسار عشان تشوف باقي العناصر ←</div>
       <div class="legend" id="legend"></div>
     </div>
     <div class="panel" id="el-detail" style="margin-top:10px">
@@ -3892,8 +3924,9 @@
       ctx.fillRect(hp[0] - 0.13 * scale, hTop[1] + 0.96 * scale, 0.11 * scale, 0.78 * scale); // رجل
       ctx.fillRect(hp[0] + 0.02 * scale, hTop[1] + 0.96 * scale, 0.11 * scale, 0.78 * scale);
       ctx.fillStyle = 'rgba(160,190,230,.55)';
-      ctx.font = '10px system-ui'; ctx.textAlign = 'center';
-      ctx.fillText('1.75 م', hp[0], hTop[1] - 6);
+      ctx.font = '10px system-ui';
+      ctx.textAlign = hp[0] < 24 ? 'left' : (hp[0] > w - 24 ? 'right' : 'center');
+      ctx.fillText('\u20661.75 م\u2069', hp[0] < 24 ? 2 : (hp[0] > w - 24 ? w - 2 : hp[0]), hTop[1] - 6);
     })();
     var unit = scale > 600 ? { s: 0.001, label: 'مم', mul: 1000 } : scale > 40 ? { s: 0.01, label: 'سم', mul: 100 } : { s: 1, label: 'م', mul: 1 };
     var tickStep = unit.s;
@@ -3906,7 +3939,7 @@
       var rp = toScreen(mm, 0, scale, ox, oy);
       ctx.beginPath(); ctx.moveTo(rp[0], rp[1]); ctx.lineTo(rp[0], rp[1] + 8); ctx.stroke();
       ctx.fillStyle = 'rgba(210,232,255,.75)'; ctx.font = '10px system-ui'; ctx.textAlign = 'center';
-      ctx.fillText(Math.round(mm * unit.mul) + ' ' + unit.label, rp[0], rp[1] + 20);
+      if (rp[0] > 26 && rp[0] < w - 26) ctx.fillText('\u2066' + Math.round(mm * unit.mul) + ' ' + unit.label + '\u2069', rp[0], rp[1] + 20);
     }
 
     // الأجسام
@@ -4435,7 +4468,7 @@
       '</div>';
     h += '<div class="note" style="margin-top:6px">' + res.rate.note + '</div>';
     if (res.warnings.length) {
-      h += '<div class="note" style="margin-top:8px">' + res.warnings.map(function (w) { return '⚠️ ' + w; }).join('<br>') + '</div>';
+      h += '<div class="note" style="margin-top:8px">' + res.warnings.map(function (w) { return 'تنبيه: ' + w; }).join('<br>') + '</div>';
     }
     if (rxn.safety) h += '<div class="note" style="margin-top:6px;color:#ff9a9a">⚠️ ' + rxn.safety + '</div>';
     h += '<canvas id="chem-anim" style="width:100%;height:110px;border-radius:12px;margin-top:10px;background:#08111c"></canvas>';
@@ -4676,16 +4709,16 @@
       return;
     }
     var rows = rep.elements.map(function (e) {
-      return '<tr><td>' + e.name + '</td><td class="mono">' + (e.type === 'R' ? fmt(e.value, 3) + ' Ω' : fmt(e.value, 1) + ' V') +
-        '</td><td class="mono">' + fmt(e.v, 3) + ' V</td><td class="mono">' + fmt(Math.abs(e.i), 4) + ' A</td><td class="mono">' + fmt(e.p, 3) + ' W</td></tr>';
+      return '<tr><td>' + e.name + '</td><td class="mono" dir="ltr">' + (e.type === 'R' ? fmt(e.value, 3) + ' Ω' : fmt(e.value, 1) + ' V') +
+        '</td><td class="mono" dir="ltr">' + fmt(e.v, 3) + ' V</td><td class="mono" dir="ltr">' + fmt(Math.abs(e.i), 4) + ' A</td><td class="mono" dir="ltr">' + fmt(e.p, 3) + ' W</td></tr>';
     }).join('');
     var h = '<div class="k" style="margin-bottom:8px">' +
       '<span>التيار الكلي</span><span>' + fmt(rep.total, 4) + ' A</span>' +
       '<span>القدرة الكلية</span><span>' + fmt(opts.V * rep.total, 2) + ' W</span>' +
       '<span>المقاومة المكافئة</span><span>' + (rep.total > 1e-9 ? fmt(opts.V / rep.total, 2) + ' Ω' : '—') + '</span>' +
       '</div>';
-    h += '<table><thead><tr><th>العنصر</th><th>القيمة</th><th>فرق الجهد</th><th>التيار</th><th>القدرة</th></tr></thead><tbody>' + rows + '</tbody></table>';
-    if (rep.warnings.length) h += '<div class="note" style="margin-top:8px;color:#ffb84d">' + rep.warnings.map(function (w) { return '⚠️ ' + w; }).join('<br>') + '</div>';
+    h += '<div class="tbl-wrap"><table id="circ-table"><thead><tr><th>العنصر</th><th>القيمة</th><th>فرق الجهد</th><th>التيار</th><th>القدرة</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    if (rep.warnings.length) h += '<div class="note" style="margin-top:8px;color:#ffb84d">' + rep.warnings.map(function (w) { return 'تنبيه: ' + w; }).join('<br>') + '</div>';
     else h += '<div class="note" style="margin-top:8px;color:#5ee38a">✓ الدايرة في نطاق آمن.</div>';
     h += '<div class="src" style="margin-top:6px">الحل بطريقة العُقد (Kirchhoff) — مش صيغ تقريبية.</div>';
     $('#circ-out').innerHTML = h;
@@ -5182,10 +5215,23 @@
     return out;
   }
 
+  function shortNum(v) {
+    if (v >= 1e9) return fmt(v / 1e9, v < 1e10 ? 1 : 0) + ' مليار';
+    if (v >= 1e6) return fmt(v / 1e6, v < 1e7 ? 1 : 0) + ' مليون';
+    if (v >= 1e4) return fmt(v / 1e3, 0) + ' ألف';
+    return fmt(v, (v < 10 && Math.abs(v - Math.round(v)) > 1e-9) ? 1 : 0);
+  }
+
   function drawLadder() {
     var cv = document.getElementById('cs-ladder');
     if (!cv) return;
-    var w = cv.clientWidth, h = 235;
+    var w = cv.clientWidth, h = 215;
+    if (w < 60) {   // اتقاست والتاب لسه مخفي — نعيد بعد ما يظهر
+      cv._retry = (cv._retry || 0) + 1;
+      if (cv._retry < 20) requestAnimationFrame(drawLadder);
+      return;
+    }
+    cv._retry = 0;
     var dpr = window.devicePixelRatio || 1;
     cv.width = w * dpr; cv.height = h * dpr;
     var ctx = cv.getContext('2d');
@@ -5197,64 +5243,101 @@
       ctx.fillRect(Math.random() * w, Math.random() * h, 1.3, 1.3);
     }
 
-    var padL = 16, padR = 16, maxExp = 27, axisY = h - 46;
-    var X = function (e) { return padL + (e / maxExp) * (w - padL - padR); };
+    var narrow = w < 520;
+    var padL = 14, padR = 14, maxExp = 27;
     var center = +slider.value;
     var lo = Math.max(0, center - 1.6), hi = Math.min(maxExp, center + 1.6);
 
+    /* ===== الشريط العلوي: المدى الكامل + مكان التقريب ===== */
+    var oy = 24, ow = w - padL - padR;
+    var OX = function (e) { return padL + (e / maxExp) * ow; };
+    ctx.strokeStyle = 'rgba(150,180,220,.22)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, oy); ctx.lineTo(w - padR, oy); ctx.stroke();
+    for (var e = 0; e <= maxExp; e += 3) {
+      ctx.strokeStyle = 'rgba(150,180,220,.25)';
+      ctx.beginPath(); ctx.moveTo(OX(e), oy - 3); ctx.lineTo(OX(e), oy + 3); ctx.stroke();
+    }
+    var bx = OX(lo), bw = Math.max(3, OX(hi) - OX(lo));
+    var gb = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    gb.addColorStop(0, 'rgba(45,212,191,.25)');
+    gb.addColorStop(1, 'rgba(45,212,191,.45)');
+    ctx.fillStyle = gb; ctx.fillRect(bx, oy - 5, bw, 10);
+    ctx.fillStyle = 'rgba(150,175,212,.75)'; ctx.font = '9px system-ui';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    ctx.fillText('المدى الكامل: 1 م ← 88 مليار سنة ضوئية', w - padR, oy - 7);
+    ctx.textAlign = 'left';
+    ctx.fillText('المربع المضيء = اللي شايفه تحت', padL, oy - 7);
+
+    /* ===== المسطرة الكبيرة: النافذة المقرّبة على كل العرض ===== */
+    var axisY = h - 40;
+    var X = function (e) { return padL + ((e - lo) / (hi - lo)) * ow; };
     var g = ctx.createLinearGradient(X(lo), 0, X(hi), 0);
     g.addColorStop(0, 'rgba(45,212,191,0)');
-    g.addColorStop(0.5, 'rgba(45,212,191,.20)');
+    g.addColorStop(0.5, 'rgba(45,212,191,.16)');
     g.addColorStop(1, 'rgba(45,212,191,0)');
-    ctx.fillStyle = g; ctx.fillRect(X(lo), 6, Math.max(2, X(hi) - X(lo)), axisY - 6);
+    ctx.fillStyle = g; ctx.fillRect(padL, 44, ow, axisY - 44);
 
-    ctx.strokeStyle = 'rgba(150,180,220,.35)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(150,180,220,.38)';
     ctx.beginPath(); ctx.moveTo(padL, axisY); ctx.lineTo(w - padR, axisY); ctx.stroke();
 
-    var anchors = [[0, '1 م'], [3, '1 كم'], [6, '1000 كم'], [9, 'مليون كم'],
-                   [Math.log10(C.AU), 'وحدة فلكية'], [Math.log10(C.LY), 'سنة ضوئية'],
-                   [Math.log10(1e6 * C.LY), 'مليون سنة ضوئية']];
-    anchors.forEach(function (a) {
-      var x = X(a[0]);
-      ctx.strokeStyle = 'rgba(160,190,230,.5)';
-      ctx.beginPath(); ctx.moveTo(x, axisY); ctx.lineTo(x, axisY + 6); ctx.stroke();
-      ctx.save();
-      ctx.translate(x + 2, axisY + 8);
-      ctx.rotate(-Math.PI / 4);
-      ctx.fillStyle = 'rgba(150,175,212,.85)'; ctx.font = '9px system-ui';
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(a[1], 0, 0);
-      ctx.restore();
-    });
+    /* علامات العقود: كل علامة = 10 أضعاف اللي قبلها */
+    var lastTx = -1e9;
+    ctx.font = (narrow ? 9.5 : 9) + 'px system-ui';
+    ctx.textBaseline = 'top';
+    for (var ee = Math.ceil(lo); ee <= Math.floor(hi); ee++) {
+      var tx = X(ee);
+      if (tx - lastTx < (narrow ? 56 : 46)) continue;
+      lastTx = tx;
+      ctx.strokeStyle = 'rgba(160,190,230,.55)';
+      ctx.beginPath(); ctx.moveTo(tx, axisY); ctx.lineTo(tx, axisY + 5); ctx.stroke();
+      var hu = C.human(Math.pow(10, ee));
+      var lbl = shortNum(hu.v) + ' ' + hu.u;
+      ctx.fillStyle = 'rgba(155,180,215,.9)'; ctx.textAlign = 'center';
+      ctx.fillText(lbl, Math.min(w - 26, Math.max(26, tx)), axisY + 8);
+    }
 
-    // نقاط كل الأجسام على المحور (من غير زحمة)
+    /* نقاط كل الأجسام على المحور */
     C.LADDER.forEach(function (o) {
-      var x = X(C.log10(o.size));
+      var e2 = C.log10(o.size);
+      if (e2 < lo - 0.2 || e2 > hi + 0.2) return;
+      var x = X(e2);
       ctx.beginPath(); ctx.arc(x, axisY - 5, 2.2, 0, 6.283);
-      ctx.fillStyle = o.color; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1;
+      ctx.fillStyle = o.color; ctx.globalAlpha = 0.5; ctx.fill(); ctx.globalAlpha = 1;
     });
 
-    // الأجسام اللي في النطاق بس — أسماؤها عمودية بدون تراكب
-    var inView = C.LADDER.filter(function (o) { return C.log10(o.size) >= lo && C.log10(o.size) <= hi; });
-    var xs = inView.map(function (o) { return X(C.log10(o.size)); });
-    var levels = placeLevels(xs, 4, 46);
+    /* أسماء الأجسام اللي في النافذة — من غير تراكب */
+    var inView = C.LADDER.filter(function (o) {
+      var e2 = C.log10(o.size); return e2 >= lo && e2 <= hi;
+    });
+    var placed = [], maxLv = 4, lvStep = narrow ? 17 : 20;
     inView.forEach(function (o, k) {
-      var x = xs[k], y = axisY - 14 - levels[k] * 22;
-      ctx.strokeStyle = 'rgba(45,212,191,.35)';
+      var x = X(C.log10(o.size));
+      var hu = C.human(o.size);
+      var txt = o.ar + ' · ' + shortNum(hu.v) + ' ' + hu.u;
+      ctx.font = 'bold ' + (narrow ? 9.5 : 9.5) + 'px system-ui';
+      var tw = ctx.measureText(txt).width + 10;
+      var lv = -1, y = 0;
+      var order = [(k % maxLv)];
+      for (var q = 0; q < maxLv; q++) if (order.indexOf(q) < 0) order.push(q);
+      for (var oi = 0; oi < order.length; oi++) {
+        var L = order[oi];
+        y = axisY - 18 - L * lvStep;
+        var clash = placed.some(function (p) { return p.lv === L && Math.abs(p.x - x) < (p.tw + tw) / 2; });
+        if (!clash) { lv = L; break; }
+      }
+      if (lv < 0) return;                       // مفيش مكان — النقطة بس تفضل
+      placed.push({ x: x, lv: lv, tw: tw });
+      ctx.strokeStyle = 'rgba(45,212,191,.30)';
       ctx.beginPath(); ctx.moveTo(x, axisY - 6); ctx.lineTo(x, y); ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.283);
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, 6.283);
       ctx.fillStyle = o.color; ctx.fill();
-      ctx.save();
-      ctx.translate(x, y - 8);
-      ctx.rotate(-Math.PI / 2);
-      ctx.font = 'bold 9.5px system-ui';
-      ctx.fillStyle = '#e8eefc'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      ctx.fillText(o.ar, 0, 0);
-      ctx.restore();
+      ctx.fillStyle = o.est ? '#f0c98a' : '#e8eefc'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText(txt, Math.min(w - tw / 2, Math.max(tw / 2, x)), y - 6);
     });
 
+    /* مؤشر مركز التقريب */
     ctx.strokeStyle = '#2dd4bf'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(X(center), 6); ctx.lineTo(X(center), axisY); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(X(center), 44); ctx.lineTo(X(center), axisY); ctx.stroke();
     ctx.lineWidth = 1;
   }
 
@@ -5387,7 +5470,7 @@
     var w = Math.pow(10, e);
     var hu = C.human(w);
     var lbl = $('#cs-zoom-label');
-    if (lbl) lbl.textContent = 'نطاق العرض: ' + fmt(hu.v, hu.v < 10 ? 1 : 0) + ' ' + hu.u;
+    if (lbl) lbl.textContent = 'مركز التقريب: ' + fmt(hu.v, hu.v < 10 ? 1 : 0) + ' ' + hu.u;
     drawLadder(); drawSolar(); legend(); card();
   }
 
